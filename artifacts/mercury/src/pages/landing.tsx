@@ -7,6 +7,10 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
+import { ParticleField } from "@/components/particle-field";
+import { TechMarquee } from "@/components/tech-marquee";
+import { StatsCounter } from "@/components/stats-counter";
+import { WorkShowcase } from "@/components/work-showcase";
 import { ArrowRight, Code, Zap, Globe, Shield, Terminal, ArrowUpRight } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -108,18 +112,44 @@ function Scene() {
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
+    <div className="min-h-screen bg-background text-foreground overflow-x-hidden relative">
+      {/* Dot grid overlay */}
+      <div className="fixed inset-0 dot-grid pointer-events-none" style={{ zIndex: 0 }} />
+      
+      {/* Particle field - lower opacity outside hero */}
+      <div className="fixed inset-0 opacity-40" style={{ zIndex: -1 }}>
+        <ParticleField />
+      </div>
+      
       <Navbar />
 
       {/* Hero 3D Section */}
-      <section className="hero-section relative h-[100vh] w-full flex items-center justify-center">
+      <section className="hero-section relative h-[100vh] w-full flex items-center justify-center overflow-hidden">
+        {/* Animated orb overlays */}
+        <motion.div
+          animate={{ scale: [1, 1.15, 1], opacity: [0.3, 0.5, 0.3] }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-cyan-500/30 blur-[120px] pointer-events-none"
+          style={{ zIndex: 1 }}
+        />
+        <motion.div
+          animate={{ scale: [1, 1.2, 1], opacity: [0.2, 0.4, 0.2] }}
+          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+          className="absolute bottom-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-blue-600/30 blur-[100px] pointer-events-none"
+          style={{ zIndex: 1 }}
+        />
+        
         <div className="absolute inset-0 z-0">
           {webGLSupported ? (
             <Canvas dpr={[1, 2]}>
               <Scene />
             </Canvas>
           ) : (
-            <div className="w-full h-full bg-[#060608] flex items-center justify-center overflow-hidden">
+            <div className="w-full h-full bg-[#060608] flex items-center justify-center overflow-hidden relative">
+              {/* Enhanced particle field for fallback */}
+              <div className="absolute inset-0 opacity-100">
+                <ParticleField />
+              </div>
               {/* CSS-only animated gradient fallback */}
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_60%,rgba(0,240,255,0.07)_0%,transparent_70%)]" />
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_40%,rgba(0,85,255,0.08)_0%,transparent_60%)]" />
@@ -178,6 +208,9 @@ export default function LandingPage() {
         </div>
       </section>
 
+      {/* Tech Marquee */}
+      <TechMarquee />
+
       {/* Services Section */}
       <section id="services" className="py-32 relative z-20 bg-background border-t border-white/5">
         <div className="container mx-auto px-6">
@@ -204,17 +237,39 @@ export default function LandingPage() {
                 desc: "Bespoke CRMs, internal tools, and dashboards that your team will actually want to use."
               }
             ].map((s, i) => (
-              <div key={i} className="group p-8 rounded-2xl bg-[#0f0f12] border border-white/5 hover:border-cyan-500/30 transition-all hover:-translate-y-2">
-                <div className="w-16 h-16 rounded-xl bg-white/5 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
-                  {s.icon}
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 30 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.5, delay: i * 0.1 }}
+                className="group relative p-8 rounded-2xl bg-[#0f0f12] border border-white/5 hover:border-cyan-500/30 transition-all hover:-translate-y-2 overflow-hidden"
+              >
+                {/* Glowing top border */}
+                <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                
+                {/* Background gradient shift on hover */}
+                <div className="absolute inset-0 bg-gradient-to-br from-cyan-950/0 to-blue-950/0 group-hover:from-cyan-950/10 group-hover:to-blue-950/10 transition-all duration-500" />
+                
+                <div className="relative">
+                  <div className="w-16 h-16 rounded-xl bg-white/5 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform relative">
+                    <div className="absolute inset-0 rounded-xl bg-cyan-500/0 group-hover:bg-cyan-500/20 blur-xl animate-glow-pulse opacity-0 group-hover:opacity-100 transition-opacity" />
+                    {s.icon}
+                  </div>
+                  <h3 className="text-xl font-display font-semibold mb-3">{s.title}</h3>
+                  <p className="text-white/50 leading-relaxed">{s.desc}</p>
                 </div>
-                <h3 className="text-xl font-display font-semibold mb-3">{s.title}</h3>
-                <p className="text-white/50 leading-relaxed">{s.desc}</p>
-              </div>
+              </motion.div>
             ))}
           </div>
         </div>
       </section>
+
+      {/* Stats Counter */}
+      <StatsCounter />
+
+      {/* Work Showcase */}
+      <WorkShowcase />
 
       {/* Process Section */}
       <section className="py-32 relative z-20 bg-[#0a0a0c] border-t border-white/5">
@@ -246,20 +301,67 @@ export default function LandingPage() {
 
       {/* CTA Section */}
       <section className="py-32 relative z-20 overflow-hidden border-t border-white/5">
+        {/* Animated orb overlays */}
+        <motion.div
+          animate={{ scale: [1, 1.15, 1], opacity: [0.2, 0.4, 0.2] }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+          className="absolute top-1/2 right-1/4 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-cyan-500/20 blur-[100px] pointer-events-none"
+        />
+        <motion.div
+          animate={{ scale: [1, 1.2, 1], opacity: [0.15, 0.3, 0.15] }}
+          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 1 }}
+          className="absolute bottom-0 left-1/3 w-[600px] h-[600px] rounded-full bg-blue-600/20 blur-[120px] pointer-events-none"
+        />
+        
         <div className="absolute inset-0 bg-gradient-to-b from-transparent to-cyan-900/10 pointer-events-none" />
+        
         <div className="container mx-auto px-6 relative z-10 text-center">
-          <h2 className="text-5xl md:text-7xl font-display font-bold tracking-tight mb-8">Ready to build?</h2>
+          <h2 className="text-5xl md:text-7xl font-display font-bold tracking-tight mb-8">
+            Ready to{" "}
+            <span 
+              className="inline-block bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-blue-500 to-cyan-400 bg-[length:200%_auto]"
+              style={{ animation: "shimmer 3s linear infinite" }}
+            >
+              build?
+            </span>
+          </h2>
           <p className="text-xl text-white/60 max-w-2xl mx-auto mb-10">
             Stop compromising on your digital presence. Partner with Mercury to build software that scales with your ambition.
           </p>
+          
           <a 
             href="https://forms.gle/placeholder" 
             target="_blank" 
             rel="noreferrer"
-            className="h-14 px-10 inline-flex items-center justify-center rounded-full bg-white text-black hover:bg-gray-200 font-semibold text-lg transition-transform hover:-translate-y-1"
+            className="h-14 px-10 inline-flex items-center justify-center rounded-full bg-white text-black hover:bg-gray-200 font-semibold text-lg transition-transform hover:-translate-y-1 mb-8"
           >
             Start a Project
           </a>
+
+          {/* Social proof items */}
+          <div className="flex flex-wrap items-center justify-center gap-8 text-sm text-white/50">
+            <div className="flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+              Trusted by founders
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+              NDA available
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
+              2-week kickoff
+            </div>
+          </div>
+
+          {/* Animated dash line */}
+          <motion.div 
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 1.5, ease: "easeInOut" }}
+            className="mt-16 max-w-md mx-auto h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent origin-center"
+          />
         </div>
       </section>
 
