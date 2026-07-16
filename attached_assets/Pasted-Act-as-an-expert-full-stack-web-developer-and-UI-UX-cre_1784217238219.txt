@@ -1,0 +1,53 @@
+Act as an expert full-stack web developer and UI/UX creative developer. I need you to build a complete, highly interactive website and admin portal for my web development agency named "Mercury". The design should be professional, minimalistic, and use a primary color palette featuring a sleek blue-to-teal gradient.
+
+Please build this using a modern tech stack (e.g., Next.js for the frontend to optimize for Vercel, and Node.js/Express or similar for the backend API to deploy on Render). Include the terminal commands to initialize a GitHub repository so the codebase is ready for version control.
+
+Core Features & Requirements:
+
+1. Advanced Hero Animation & 3D Transitions:
+
+Implement a high-end, realistic 3D scroll animation on the landing page (using libraries like Three.js, React Three Fiber, or GSAP).
+
+The hero section should feature a realistic 3D graphic of a desk with a laptop. As the user scrolls down, the "camera" should zoom directly into the laptop screen, serving as a seamless transition into the main content or the order tracking portal.
+
+2. Technical SEO (Search Engine Optimization):
+
+Ensure the frontend architecture is fully optimized for SEO.
+
+Implement dynamic meta tags, Open Graph (OG) tags for social sharing, semantic HTML5 structure, and proper canonical URLs.
+
+Generate a dynamic sitemap.xml and robots.txt.
+
+3. Authentication & RBAC (Role-Based Access Control):
+
+Implement a secure authentication system with strict Role-Based Access Control (RBAC).
+
+Roles:
+
+Guest: Can browse the site, submit the order form, and check order status via an Order ID without logging in.
+
+Client (Optional Login): Can access a sidebar to log in/create an account and view their complete order history.
+
+Admin: Has exclusive access to the /admin dashboard.
+
+4. Order Submission (Google Form Integration):
+
+Include a prominent "Start a Project" button on the landing page.
+
+When clicked, redirect the user to a placeholder Google Form link.
+
+Context for the database model (data collected in the form): Customer Number, Email, Description of website type, Instagram account (optional), Expected Timeline, and Budget.
+
+5. Client Order Tracking Portal:
+
+Create an "Order Status" page. Guests can enter an "Order ID," or logged-in Clients can view their active dashboard.
+
+The UI must clearly display the project's live status in one of three states: Pending, In Progress, or Completed.
+
+6. Admin Dashboard (Protected Route):
+
+Create a secure /admin route strictly protected by the Admin RBAC role.
+
+The admin must see a comprehensive data table of all active and past orders.
+
+Include a toggle or dropdown allowing the admin to update the status (Pending, In Progress, Completed) of any order, which instantly updates the backend database and reflects on the client portal.
