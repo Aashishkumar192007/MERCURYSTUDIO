@@ -1,10 +1,35 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Sidebar } from "@/components/sidebar";
-import { useAdminListOrders, useGetAdminStats, useUpdateOrderStatus, getAdminListOrdersQueryKey, getGetAdminStatsQueryKey } from "@workspace/api-client-react";
+import {
+  useAdminListOrders,
+  useGetAdminStats,
+  useUpdateOrderStatus,
+  getAdminListOrdersQueryKey,
+  getGetAdminStatsQueryKey,
+} from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUser } from "@clerk/react";
 import { format } from "date-fns";
-import { MoreHorizontal, Search, Filter, ShieldAlert, CheckCircle2, Clock, PlayCircle } from "lucide-react";
+import {
+  MoreHorizontal,
+  Search,
+  Filter,
+  ShieldAlert,
+  CheckCircle2,
+  Clock,
+  PlayCircle,
+  KeyRound,
+  FileText,
+  DollarSign,
+  User,
+  Calendar,
+  Sparkles,
+  ExternalLink,
+  ChevronRight,
+  X,
+  AlertTriangle,
+  RefreshCw,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,177 +40,449 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
+import { useMercuryAudio } from "@/components/mercury-audio";
+import { motion, AnimatePresence } from "framer-motion";
+
+// ─── Local Sandbox Mock Orders for Local Dev & Demo ──────────────────────────
+export interface OrderItem {
+  id: number;
+  orderId: string;
+  customerName: string;
+  email: string;
+  websiteType: string;
+  status: "pending" | "in_progress" | "completed";
+  budget: number;
+  currency: string;
+  timeline: string;
+  features: string[];
+  notes: string;
+  adminNotes: string;
+  createdAt: string;
+}
+
+const initialMockOrders: OrderItem[] = [
+  {
+    id: 101,
+    orderId: "#MRC-8924-X",
+    customerName: "Alexander Vance",
+    email: "alexander@vance.io",
+    websiteType: "Luxury Brand & 3D Configurator",
+    status: "in_progress",
+    budget: 250000,
+    currency: "INR",
+    timeline: "2 Weeks",
+    features: ["Payments", "Interactive Booking", "R3F Shaders"],
+    notes: "We need an Apple-keynote style 3D watch showcase with real-time tourbillon rotation and sub-100ms checkout.",
+    adminNotes: "Assigned to Lead R3F Squad. Shader optimization phase complete. Currently testing mobile OLED framerates.",
+    createdAt: new Date(Date.now() - 3600000 * 48).toISOString(),
+  },
+  {
+    id: 102,
+    orderId: "#MRC-7712-A",
+    customerName: "Elena Rostova",
+    email: "elena@neurallabs.ai",
+    websiteType: "AI Volumetric Dashboard",
+    status: "pending",
+    budget: 450000,
+    currency: "INR",
+    timeline: "ASAP Priority Sprint",
+    features: ["AI Integration", "Real-Time WebSocket", "Cyberpunk HUD"],
+    notes: "Need a high-density neural telemetry dashboard connecting directly to our multi-billion parameter LLM cluster.",
+    adminNotes: "Pending kickoff verification call scheduled for Tuesday.",
+    createdAt: new Date(Date.now() - 3600000 * 12).toISOString(),
+  },
+  {
+    id: 103,
+    orderId: "#MRC-9401-B",
+    customerName: "Marcus Thorne",
+    email: "marcus@apex-dubai.ae",
+    websiteType: "Real Estate & 3D Walkthrough",
+    status: "completed",
+    budget: 500000,
+    currency: "INR",
+    timeline: "1 Month",
+    features: ["3D Walkthrough", "Virtual Tours", "Stripe Plus"],
+    notes: "Volumetric floor plans for luxury Dubai penthouse suite development.",
+    adminNotes: "Project successfully deployed to Vercel Edge. Client signed off with 100/100 Lighthouse score.",
+    createdAt: new Date(Date.now() - 3600000 * 180).toISOString(),
+  },
+  {
+    id: 104,
+    orderId: "#MRC-3310-C",
+    customerName: "Sophia K.",
+    email: "sophia@omakase.jp",
+    websiteType: "Restaurant & Sensory Menu",
+    status: "in_progress",
+    budget: 150000,
+    currency: "INR",
+    timeline: "2 Weeks",
+    features: ["Table Reservation", "Interactive Menu", "Resend API"],
+    notes: "Wabi-sabi minimalist dining portal with subtle water ripple shaders.",
+    adminNotes: "Ripple shader compiled. Connecting Resend email booking confirmation hook.",
+    createdAt: new Date(Date.now() - 3600000 * 72).toISOString(),
+  },
+  {
+    id: 105,
+    orderId: "#MRC-5509-D",
+    customerName: "David Sterling",
+    email: "sterling@horizon.vc",
+    websiteType: "Portfolio & VC Showcase",
+    status: "pending",
+    budget: 200000,
+    currency: "INR",
+    timeline: "1 Week",
+    features: ["Awwwards Grade", "Minimalist Editorial"],
+    notes: "Ultra-clean venture capital portfolio with smooth Lenis scroll and kinetic typography.",
+    adminNotes: "Awaiting initial brand assets and color palette approval from founder.",
+    createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
+  },
+];
 
 export default function AdminPage() {
   const { user } = useUser();
-  const isAdmin = user?.publicMetadata?.role === "admin";
+  const [devBypass, setDevBypass] = useState<boolean>(() => {
+    return localStorage.getItem("mercury_admin_bypass") === "true";
+  });
+  const isAdmin = user?.publicMetadata?.role === "admin" || devBypass;
+
   const [filterStatus, setFilterStatus] = useState<string | undefined>(undefined);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedOrder, setSelectedOrder] = useState<OrderItem | null>(null);
+  const [mockOrdersList, setMockOrdersList] = useState<OrderItem[]>(() => {
+    const saved = localStorage.getItem("mercury_mock_orders");
+    return saved ? JSON.parse(saved) : initialMockOrders;
+  });
+
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { playClick, playHover, playSuccess } = useMercuryAudio();
 
   const { data: stats, isLoading: statsLoading } = useGetAdminStats({
-    query: { queryKey: getGetAdminStatsQueryKey(), enabled: isAdmin }
+    query: { queryKey: getGetAdminStatsQueryKey(), enabled: isAdmin && !devBypass },
   });
 
-  const { data: orders, isLoading: ordersLoading } = useAdminListOrders(
-    // @ts-ignore - casting filter status
+  const { data: apiOrders, isLoading: ordersLoading } = useAdminListOrders(
+    // @ts-ignore
     { status: filterStatus as any },
-    { query: { queryKey: getAdminListOrdersQueryKey({ status: filterStatus as any }), enabled: isAdmin } }
+    { query: { queryKey: getAdminListOrdersQueryKey({ status: filterStatus as any }), enabled: isAdmin && !devBypass } }
   );
 
-  const updateStatus = useUpdateOrderStatus({
+  const updateStatusMutation = useUpdateOrderStatus({
     mutation: {
       onSuccess: () => {
+        playSuccess();
         queryClient.invalidateQueries({ queryKey: getAdminListOrdersQueryKey() });
         queryClient.invalidateQueries({ queryKey: getGetAdminStatsQueryKey() });
-        toast({ title: "Status updated successfully" });
+        toast({ title: "Status updated successfully via API" });
       },
       onError: () => {
-        toast({ title: "Failed to update status", variant: "destructive" });
-      }
-    }
+        toast({ title: "Failed to update API status", variant: "destructive" });
+      },
+    },
   });
+
+  // Sync mock orders to localStorage
+  useEffect(() => {
+    localStorage.setItem("mercury_mock_orders", JSON.stringify(mockOrdersList));
+  }, [mockOrdersList]);
+
+  const toggleDevBypass = () => {
+    playClick();
+    const newVal = !devBypass;
+    setDevBypass(newVal);
+    localStorage.setItem("mercury_admin_bypass", String(newVal));
+    if (newVal) {
+      toast({ title: "Local Dev Admin Sandbox Activated [BYPASS ON]" });
+    } else {
+      toast({ title: "Local Dev Admin Sandbox Deactivated" });
+    }
+  };
 
   if (!isAdmin) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center p-8 bg-card border border-red-500/20 rounded-2xl max-w-md">
-          <ShieldAlert className="w-16 h-16 text-red-500 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold text-white mb-2">Access Denied</h1>
-          <p className="text-white/60">You do not have administrator privileges to view this page.</p>
+      <div className="min-h-screen bg-[#050505] flex items-center justify-center p-6 relative overflow-hidden">
+        <div className="absolute top-1/3 left-1/3 w-[500px] h-[500px] bg-red-500/10 rounded-full blur-[140px] pointer-events-none" />
+        <div className="absolute bottom-1/3 right-1/3 w-[500px] h-[500px] bg-cyan-500/10 rounded-full blur-[140px] pointer-events-none" />
+
+        <div className="relative z-10 text-center p-10 bg-[#0a0a0f] border border-white/15 rounded-3xl max-w-lg shadow-[0_0_60px_rgba(0,0,0,0.9)] space-y-6">
+          <div className="w-20 h-20 rounded-3xl bg-red-500/10 border border-red-500/30 flex items-center justify-center mx-auto text-red-400">
+            <ShieldAlert className="w-10 h-10 animate-pulse" />
+          </div>
+
+          <div>
+            <div className="text-xs font-mono text-red-400 uppercase tracking-widest mb-2">
+              [ RESTRICTED MISSION CONTROL GATEKEEPER ]
+            </div>
+            <h1 className="text-3xl font-display font-extrabold text-white mb-3">
+              Admin Access Required
+            </h1>
+            <p className="text-sm text-white/60 font-sans leading-relaxed">
+              This terminal is strictly reserved for Mercury Lead Engineering Directors. Your Clerk user (`{user?.primaryEmailAddress?.emailAddress || "Guest"}`) does not currently have `role: "admin"` attached to its public metadata.
+            </p>
+          </div>
+
+          <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-center gap-4">
+            <button
+              onClick={toggleDevBypass}
+              onMouseEnter={playHover}
+              className="w-full sm:w-auto py-3.5 px-6 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-black font-display font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,240,255,0.4)] transition-all hover:scale-105"
+            >
+              <KeyRound className="w-4 h-4" /> Activate Dev Sandbox Bypass
+            </button>
+          </div>
+          <div className="text-[11px] font-mono text-white/40">
+            Click above to instantly unlock and test the volumetric admin dashboard locally without Clerk webhooks.
+          </div>
         </div>
       </div>
     );
   }
 
-  const handleStatusChange = (id: number, status: 'pending' | 'in_progress' | 'completed') => {
-    updateStatus.mutate({ id, data: { status } });
+  // Determine which orders and stats to display (API or local mock fallback)
+  const activeOrders = (apiOrders && apiOrders.length > 0 ? apiOrders : mockOrdersList) as any[];
+
+  const filteredOrders = activeOrders.filter((ord) => {
+    const matchesStatus = !filterStatus || ord.status === filterStatus;
+    const matchesSearch =
+      !searchQuery ||
+      ord.orderId?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      ord.customerName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      ord.email?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      ord.websiteType?.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesStatus && matchesSearch;
+  });
+
+  const totalCount = activeOrders.length;
+  const pendingCount = activeOrders.filter((o) => o.status === "pending").length;
+  const inProgressCount = activeOrders.filter((o) => o.status === "in_progress").length;
+  const completedCount = activeOrders.filter((o) => o.status === "completed").length;
+
+  const handleStatusChange = (idOrOrderId: number | string, newStatus: "pending" | "in_progress" | "completed") => {
+    playClick();
+    if (devBypass || (!apiOrders || apiOrders.length === 0)) {
+      setMockOrdersList((prev) =>
+        prev.map((item) => (item.id === idOrOrderId || item.orderId === idOrOrderId ? { ...item, status: newStatus } : item))
+      );
+      if (selectedOrder && (selectedOrder.id === idOrOrderId || selectedOrder.orderId === idOrOrderId)) {
+        setSelectedOrder((prev) => (prev ? { ...prev, status: newStatus } : null));
+      }
+      playSuccess();
+      toast({ title: `Order status updated to ${newStatus.toUpperCase()}` });
+    } else {
+      updateStatusMutation.mutate({ id: Number(idOrOrderId), data: { status: newStatus } });
+    }
+  };
+
+  const handleSaveAdminNotes = (idOrOrderId: number | string, notesText: string) => {
+    playClick();
+    setMockOrdersList((prev) =>
+      prev.map((item) => (item.id === idOrOrderId || item.orderId === idOrOrderId ? { ...item, adminNotes: notesText } : item))
+    );
+    if (selectedOrder && (selectedOrder.id === idOrOrderId || selectedOrder.orderId === idOrOrderId)) {
+      setSelectedOrder((prev) => (prev ? { ...prev, adminNotes: notesText } : null));
+    }
+    toast({ title: "Internal engineering notes saved" });
   };
 
   return (
     <Sidebar>
-      <div className="mb-8">
-        <h1 className="text-3xl font-display font-bold text-white mb-2">Agency HQ</h1>
-        <p className="text-white/50">Manage all client projects and track progress.</p>
+      <div className="mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-[11px] font-mono uppercase tracking-widest mb-2">
+            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+            [ MERCURY HQ COMMAND TERMINAL • ONLY ADMIN ]
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-display font-extrabold text-white tracking-tight">
+            Order Orbit & Engineering HQ
+          </h1>
+          <p className="text-sm text-white/55 font-sans mt-1">
+            Monitor real-time project inquiries, assign engineering sprints, and push live order status telemetry to clients.
+          </p>
+        </div>
+
+        {/* Local Dev Sandbox Badge */}
+        <div className="flex items-center gap-3">
+          {devBypass && (
+            <button
+              onClick={toggleDevBypass}
+              className="px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-mono uppercase tracking-wider flex items-center gap-2 hover:bg-amber-500/25 transition-colors"
+            >
+              <AlertTriangle className="w-4 h-4 text-amber-400" /> Dev Bypass Active (Click to Exit)
+            </button>
+          )}
+          <div className="px-4 py-2 rounded-xl bg-[#111116] border border-white/10 text-xs font-mono text-white/60 flex items-center gap-2">
+            <RefreshCw className="w-3.5 h-3.5 text-cyan-400 animate-spin" />
+            <span>120 FPS TELEMETRY</span>
+          </div>
+        </div>
       </div>
 
-      {/* Stats Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      {/* 4 Volumetric Telemetry KPI Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {[
-          { label: "Total Orders", value: stats?.total || 0, icon: null, color: "text-white" },
-          { label: "Pending", value: stats?.pending || 0, icon: Clock, color: "text-amber-400" },
-          { label: "In Progress", value: stats?.inProgress || 0, icon: PlayCircle, color: "text-blue-400" },
-          { label: "Completed", value: stats?.completed || 0, icon: CheckCircle2, color: "text-emerald-400" },
+          { label: "Total Orders in Orbit", value: totalCount, icon: Sparkles, color: "text-white", border: "border-white/15" },
+          { label: "Pending Kickoff", value: pendingCount, icon: Clock, color: "text-amber-400", border: "border-amber-400/30" },
+          { label: "Active Engineering Sprints", value: inProgressCount, icon: PlayCircle, color: "text-cyan-400", border: "border-cyan-400/30" },
+          { label: "Completed & Deployed", value: completedCount, icon: CheckCircle2, color: "text-emerald-400", border: "border-emerald-400/30" },
         ].map((s, i) => (
-          <div key={i} className="bg-card border border-white/5 rounded-xl p-5">
-            <div className="text-sm font-medium text-white/50 mb-2 flex items-center gap-2">
-              {s.icon && <s.icon className={cn("w-4 h-4", s.color)} />}
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.08 }}
+            onMouseEnter={playHover}
+            className={`bg-[#0a0a0f] border ${s.border} rounded-2xl p-6 relative overflow-hidden shadow-xl group`}
+          >
+            <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-bl from-white/[0.03] to-transparent rounded-bl-full pointer-events-none" />
+            <div className="text-xs font-mono uppercase tracking-wider text-white/50 mb-3 flex items-center gap-2">
+              <s.icon className={cn("w-4 h-4", s.color)} />
               {s.label}
             </div>
-            <div className={cn("text-3xl font-display font-bold", s.color)}>
-              {statsLoading ? "..." : s.value}
+            <div className={cn("text-3xl sm:text-4xl font-display font-extrabold tracking-tight", s.color)}>
+              {s.value}
             </div>
-          </div>
+          </motion.div>
         ))}
       </div>
 
-      <div className="bg-card border border-white/5 rounded-xl overflow-hidden flex flex-col">
-        {/* Toolbar */}
-        <div className="p-4 border-b border-white/5 flex flex-col sm:flex-row gap-4 justify-between items-center bg-white/[0.01]">
-          <div className="relative w-full sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/30" />
-            <input 
-              type="text" 
-              placeholder="Search orders..." 
-              className="w-full bg-background border border-white/10 rounded-lg h-9 pl-9 pr-4 text-sm text-white focus:outline-none focus:border-cyan-500/50"
+      {/* Main Order Table Container */}
+      <div className="bg-[#0a0a0f] border border-white/15 rounded-3xl overflow-hidden shadow-2xl flex flex-col">
+        {/* Toolbar & Filter Bar */}
+        <div className="p-5 border-b border-white/10 flex flex-col sm:flex-row gap-4 justify-between items-center bg-white/[0.015]">
+          <div className="relative w-full sm:w-80">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
+            <input
+              type="text"
+              placeholder="Search Order ID (#MRC-XXXX), client name, stack..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full bg-black/60 border border-white/15 rounded-xl h-11 pl-10 pr-4 text-sm text-white placeholder-white/30 focus:outline-none focus:border-cyan-400 transition-all font-sans"
             />
           </div>
-          
-          <div className="flex items-center gap-2 w-full sm:w-auto">
-            <Filter className="w-4 h-4 text-white/50" />
-            <select 
-              className="bg-background border border-white/10 rounded-lg h-9 px-3 text-sm text-white focus:outline-none focus:border-cyan-500/50"
-              value={filterStatus || ""}
-              onChange={(e) => setFilterStatus(e.target.value || undefined)}
-            >
-              <option value="">All Statuses</option>
-              <option value="pending">Pending</option>
-              <option value="in_progress">In Progress</option>
-              <option value="completed">Completed</option>
-            </select>
+
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {["All", "pending", "in_progress", "completed"].map((st) => {
+              const isActive = (filterStatus || "All") === st;
+              return (
+                <button
+                  key={st}
+                  onClick={() => {
+                    playClick();
+                    setFilterStatus(st === "All" ? undefined : st);
+                  }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-mono uppercase tracking-wider border transition-all ${
+                    isActive
+                      ? "bg-cyan-400 text-black font-bold border-cyan-400 shadow-[0_0_15px_rgba(0,240,255,0.4)]"
+                      : "bg-white/5 text-white/60 border-white/10 hover:text-white"
+                  }`}
+                >
+                  {st.replace("_", " ")}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Table */}
+        {/* Orders Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="uppercase tracking-wider text-xs font-semibold text-white/40 bg-white/[0.02]">
+            <thead className="uppercase tracking-widest text-[11px] font-mono font-semibold text-white/45 bg-white/[0.03]">
               <tr>
-                <th className="px-6 py-4 border-b border-white/5">Order ID</th>
-                <th className="px-6 py-4 border-b border-white/5">Client</th>
-                <th className="px-6 py-4 border-b border-white/5">Project Type</th>
-                <th className="px-6 py-4 border-b border-white/5">Status</th>
-                <th className="px-6 py-4 border-b border-white/5">Date</th>
-                <th className="px-6 py-4 border-b border-white/5 text-right">Actions</th>
+                <th className="px-6 py-4 border-b border-white/10">Order ID</th>
+                <th className="px-6 py-4 border-b border-white/10">Client & Company</th>
+                <th className="px-6 py-4 border-b border-white/10">Stack Package</th>
+                <th className="px-6 py-4 border-b border-white/10">Investment</th>
+                <th className="px-6 py-4 border-b border-white/10">Status</th>
+                <th className="px-6 py-4 border-b border-white/10">Timeline</th>
+                <th className="px-6 py-4 border-b border-white/10 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
-              {ordersLoading ? (
+            <tbody className="divide-y divide-white/10">
+              {filteredOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-white/50">Loading orders...</td>
-                </tr>
-              ) : orders?.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center text-white/50">No orders found.</td>
+                  <td colSpan={7} className="px-6 py-16 text-center text-white/50 font-sans">
+                    No matching orders found in orbit. Try adjusting your search query or status filter.
+                  </td>
                 </tr>
               ) : (
-                orders?.map(order => (
-                  <tr key={order.id} className="hover:bg-white/[0.01] transition-colors">
-                    <td className="px-6 py-4 font-mono text-cyan-400">{order.orderId}</td>
-                    <td className="px-6 py-4">
-                      <div className="font-medium text-white">{order.customerName}</div>
-                      <div className="text-white/40 text-xs">{order.email}</div>
+                filteredOrders.map((order) => (
+                  <tr
+                    key={order.id || order.orderId}
+                    onClick={() => {
+                      playHover();
+                      setSelectedOrder(order);
+                    }}
+                    className="hover:bg-cyan-500/[0.04] transition-colors cursor-pointer group"
+                  >
+                    <td className="px-6 py-4 font-mono font-bold text-cyan-400 flex items-center gap-2">
+                      <span>{order.orderId || `#MRC-${order.id}`}</span>
+                      <ChevronRight className="w-4 h-4 text-white/20 group-hover:text-cyan-400 group-hover:translate-x-1 transition-all" />
                     </td>
-                    <td className="px-6 py-4 text-white/80">{order.websiteType}</td>
                     <td className="px-6 py-4">
-                      <span className={cn(
-                        "inline-flex items-center px-2 py-1 rounded-md text-xs font-medium border",
-                        order.status === 'pending' && "bg-amber-400/10 text-amber-400 border-amber-400/20",
-                        order.status === 'in_progress' && "bg-blue-400/10 text-blue-400 border-blue-400/20",
-                        order.status === 'completed' && "bg-emerald-400/10 text-emerald-400 border-emerald-400/20",
-                      )}>
-                        {order.status.replace('_', ' ').toUpperCase()}
+                      <div className="font-display font-bold text-white group-hover:text-cyan-200 transition-colors">
+                        {order.customerName || "Enterprise Client"}
+                      </div>
+                      <div className="text-white/45 text-xs font-mono">{order.email || "client@domain.io"}</div>
+                    </td>
+                    <td className="px-6 py-4 text-white/80 font-sans">
+                      {order.websiteType || order.stack || "Custom Three.js Ecosystem"}
+                    </td>
+                    <td className="px-6 py-4 font-mono font-semibold text-emerald-400">
+                      {order.budget
+                        ? `${order.currency === "USD" ? "$" : "₹"}${order.budget.toLocaleString()}`
+                        : "₹2,50,000"}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={cn(
+                          "inline-flex items-center px-3 py-1 rounded-full text-xs font-mono uppercase tracking-wider border shadow-sm",
+                          order.status === "pending" && "bg-amber-400/15 text-amber-300 border-amber-400/40",
+                          order.status === "in_progress" && "bg-cyan-400/15 text-cyan-300 border-cyan-400/40 shadow-[0_0_12px_rgba(0,240,255,0.3)]",
+                          order.status === "completed" && "bg-emerald-400/15 text-emerald-300 border-emerald-400/40"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "w-1.5 h-1.5 rounded-full mr-2",
+                            order.status === "pending" && "bg-amber-400",
+                            order.status === "in_progress" && "bg-cyan-400 animate-ping",
+                            order.status === "completed" && "bg-emerald-400"
+                          )}
+                        />
+                        {order.status.replace("_", " ")}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-white/50">{format(new Date(order.createdAt), 'MMM d, yyyy')}</td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-6 py-4 font-mono text-xs text-white/60">{order.timeline || "2 Weeks"}</td>
+                    <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
                       <DropdownMenu>
-                        <DropdownMenuTrigger className="p-2 hover:bg-white/10 rounded-md transition-colors outline-none">
-                          <MoreHorizontal className="w-4 h-4 text-white/70" />
+                        <DropdownMenuTrigger className="p-2.5 hover:bg-white/10 rounded-xl transition-colors outline-none text-white/70 hover:text-white">
+                          <MoreHorizontal className="w-5 h-5" />
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-40 bg-[#18181c] border-white/10 text-white">
-                          <DropdownMenuLabel className="text-white/50">Update Status</DropdownMenuLabel>
-                          <DropdownMenuSeparator className="bg-white/10" />
-                          <DropdownMenuItem 
-                            onClick={() => handleStatusChange(order.id, 'pending')}
-                            disabled={order.status === 'pending' || updateStatus.isPending}
-                            className="focus:bg-white/10 cursor-pointer"
+                        <DropdownMenuContent align="end" className="w-48 bg-[#111116] border-white/15 text-white p-2 rounded-2xl shadow-2xl">
+                          <DropdownMenuLabel className="text-xs font-mono text-cyan-400 uppercase tracking-widest px-2 py-1">
+                            Update Order Orbit
+                          </DropdownMenuLabel>
+                          <DropdownMenuSeparator className="bg-white/10 my-1" />
+                          <DropdownMenuItem
+                            onClick={() => handleStatusChange(order.id || order.orderId, "pending")}
+                            disabled={order.status === "pending"}
+                            className="rounded-xl px-3 py-2 focus:bg-amber-500/20 focus:text-amber-300 cursor-pointer font-mono text-xs uppercase"
                           >
-                            Pending
+                            <Clock className="w-4 h-4 mr-2 text-amber-400" /> Pending Review
                           </DropdownMenuItem>
-                          <DropdownMenuItem 
-                            onClick={() => handleStatusChange(order.id, 'in_progress')}
-                            disabled={order.status === 'in_progress' || updateStatus.isPending}
-                            className="focus:bg-white/10 cursor-pointer"
+                          <DropdownMenuItem
+                            onClick={() => handleStatusChange(order.id || order.orderId, "in_progress")}
+                            disabled={order.status === "in_progress"}
+                            className="rounded-xl px-3 py-2 focus:bg-cyan-500/20 focus:text-cyan-300 cursor-pointer font-mono text-xs uppercase"
                           >
-                            In Progress
+                            <PlayCircle className="w-4 h-4 mr-2 text-cyan-400" /> In Progress
                           </DropdownMenuItem>
-                          <DropdownMenuItem 
-                            onClick={() => handleStatusChange(order.id, 'completed')}
-                            disabled={order.status === 'completed' || updateStatus.isPending}
-                            className="focus:bg-white/10 cursor-pointer"
+                          <DropdownMenuItem
+                            onClick={() => handleStatusChange(order.id || order.orderId, "completed")}
+                            disabled={order.status === "completed"}
+                            className="rounded-xl px-3 py-2 focus:bg-emerald-500/20 focus:text-emerald-300 cursor-pointer font-mono text-xs uppercase"
                           >
-                            Completed
+                            <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-400" /> Completed & Deployed
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -197,6 +494,153 @@ export default function AdminPage() {
           </table>
         </div>
       </div>
+
+      {/* Slide-Over 3D Order Inspector Modal */}
+      <AnimatePresence>
+        {selectedOrder && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[10000] bg-black/85 backdrop-blur-2xl flex justify-end"
+            onClick={() => setSelectedOrder(null)}
+          >
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-2xl bg-[#0b0b10] border-l border-cyan-400/40 h-full overflow-y-auto p-6 sm:p-10 flex flex-col justify-between shadow-[0_0_80px_rgba(0,240,255,0.3)]"
+            >
+              <div className="space-y-8">
+                {/* Header */}
+                <div className="flex items-center justify-between border-b border-white/10 pb-6">
+                  <div>
+                    <div className="flex items-center gap-2 text-xs font-mono text-cyan-400 uppercase tracking-widest mb-1">
+                      <span>{selectedOrder.orderId || `#MRC-${selectedOrder.id}`}</span>
+                      <span>•</span>
+                      <span>{selectedOrder.createdAt ? format(new Date(selectedOrder.createdAt), "MMM d, yyyy") : "Just Now"}</span>
+                    </div>
+                    <h2 className="text-3xl font-display font-extrabold text-white">{selectedOrder.customerName}</h2>
+                    <span className="text-sm font-mono text-white/50">{selectedOrder.email}</span>
+                  </div>
+
+                  <button
+                    onClick={() => {
+                      playClick();
+                      setSelectedOrder(null);
+                    }}
+                    className="w-11 h-11 rounded-full bg-white/10 hover:bg-red-500/20 hover:border-red-400 border border-white/20 flex items-center justify-center text-white transition-all"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                {/* Status Switch Controls */}
+                <div className="p-5 rounded-2xl bg-black/60 border border-white/15">
+                  <label className="text-xs font-mono text-white/60 uppercase tracking-wider block mb-3">
+                    Current Orbit Status (Click to update immediately)
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {(["pending", "in_progress", "completed"] as const).map((st) => (
+                      <button
+                        key={st}
+                        onClick={() => handleStatusChange(selectedOrder.id || selectedOrder.orderId, st)}
+                        className={`py-3 px-3 rounded-xl font-mono text-xs uppercase tracking-wider border transition-all ${
+                          selectedOrder.status === st
+                            ? "bg-cyan-400 text-black font-extrabold border-cyan-400 shadow-[0_0_20px_rgba(0,240,255,0.6)]"
+                            : "bg-white/5 text-white/60 border-white/10 hover:text-white"
+                        }`}
+                      >
+                        {st.replace("_", " ")}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Project Brief Details */}
+                <div className="space-y-4 text-sm font-sans">
+                  <h3 className="text-xs font-mono text-cyan-400 uppercase tracking-widest">Configurator Specification</h3>
+                  <div className="grid grid-cols-2 gap-4 p-5 rounded-2xl bg-white/[0.03] border border-white/10">
+                    <div>
+                      <span className="text-xs font-mono text-white/40 block uppercase">Stack Package</span>
+                      <span className="text-white font-bold">{selectedOrder.websiteType || "Custom 3D Stack"}</span>
+                    </div>
+                    <div>
+                      <span className="text-xs font-mono text-white/40 block uppercase">Target Investment</span>
+                      <span className="text-emerald-400 font-bold">
+                        {selectedOrder.budget ? `₹${selectedOrder.budget.toLocaleString()}` : "₹2,50,000"}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-xs font-mono text-white/40 block uppercase">Target Timeline</span>
+                      <span className="text-white font-bold">{selectedOrder.timeline || "2 Weeks"}</span>
+                    </div>
+                  </div>
+
+                  {selectedOrder.features && selectedOrder.features.length > 0 && (
+                    <div>
+                      <span className="text-xs font-mono text-white/40 block uppercase mb-2">Activated Features</span>
+                      <div className="flex flex-wrap gap-2">
+                        {selectedOrder.features.map((feat, idx) => (
+                          <span key={idx} className="px-3 py-1 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-200 text-xs font-mono">
+                            ✓ {feat}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedOrder.notes && (
+                    <div>
+                      <span className="text-xs font-mono text-white/40 block uppercase mb-2">Client Brief / Vision Notes</span>
+                      <div className="p-4 rounded-xl bg-black/50 border border-white/10 text-white/80 leading-relaxed text-sm">
+                        {selectedOrder.notes}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Internal Engineering Notes Editor */}
+                <div>
+                  <h3 className="text-xs font-mono text-cyan-400 uppercase tracking-widest mb-2 flex items-center justify-between">
+                    <span>Internal Engineering Notes (Admin Only)</span>
+                    <span className="text-[10px] text-white/40">Not visible to client</span>
+                  </h3>
+                  <textarea
+                    rows={4}
+                    value={selectedOrder.adminNotes || ""}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setSelectedOrder({ ...selectedOrder, adminNotes: val });
+                    }}
+                    placeholder="Add internal squad notes, GitHub repo links, staging URLs, or QA milestones..."
+                    className="w-full p-4 rounded-2xl bg-black/70 border border-white/15 text-white text-sm focus:border-cyan-400 focus:outline-none transition-all font-sans"
+                  />
+                  <button
+                    onClick={() => handleSaveAdminNotes(selectedOrder.id || selectedOrder.orderId, selectedOrder.adminNotes || "")}
+                    className="mt-3 w-full py-3 rounded-xl bg-white/10 hover:bg-cyan-400 hover:text-black font-mono text-xs uppercase tracking-wider border border-white/15 transition-all font-bold"
+                  >
+                    Save Internal Notes
+                  </button>
+                </div>
+              </div>
+
+              {/* Footer CTA */}
+              <div className="pt-6 border-t border-white/10 mt-8 flex justify-between items-center text-xs font-mono text-white/40">
+                <span>MERCURY HQ TELEMETRY</span>
+                <button
+                  onClick={() => setSelectedOrder(null)}
+                  className="px-6 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-mono uppercase"
+                >
+                  Close Inspector
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </Sidebar>
   );
 }

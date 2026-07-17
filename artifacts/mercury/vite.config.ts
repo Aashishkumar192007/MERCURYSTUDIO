@@ -5,7 +5,7 @@ import { defineConfig } from 'vite';
 
 
 
-const rawPort = process.env.PORT ?? '1100';
+const rawPort = process.env.PORT ?? '1200';
 
 const port = Number(rawPort);
 
