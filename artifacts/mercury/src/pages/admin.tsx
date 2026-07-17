@@ -198,10 +198,36 @@ export default function AdminPage() {
     },
   });
 
-  // Sync mock orders to localStorage
+  // Continuously sync mockOrdersList from localStorage so new submissions appear instantly
   useEffect(() => {
-    localStorage.setItem("mercury_mock_orders", JSON.stringify(mockOrdersList));
-  }, [mockOrdersList]);
+    const syncFromStorage = () => {
+      const saved = localStorage.getItem("mercury_mock_orders");
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            setMockOrdersList((prev) => {
+              if (JSON.stringify(prev) !== JSON.stringify(parsed)) {
+                return parsed;
+              }
+              return prev;
+            });
+          }
+        } catch (e) {}
+      }
+    };
+
+    syncFromStorage();
+    window.addEventListener("storage", syncFromStorage);
+    window.addEventListener("focus", syncFromStorage);
+    const interval = setInterval(syncFromStorage, 1500);
+
+    return () => {
+      window.removeEventListener("storage", syncFromStorage);
+      window.removeEventListener("focus", syncFromStorage);
+      clearInterval(interval);
+    };
+  }, []);
 
   const handleIdPassLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -338,8 +364,16 @@ export default function AdminPage() {
     );
   }
 
-  // Determine which orders and stats to display (API or local mock fallback)
-  const activeOrders = (apiOrders && apiOrders.length > 0 ? apiOrders : mockOrdersList) as any[];
+  // Combine local mock orders (`mercury_mock_orders`) with API orders so submitted orders always show first
+  const activeOrders = React.useMemo(() => {
+    const local = Array.isArray(mockOrdersList) ? mockOrdersList : [];
+    if (!apiOrders || !Array.isArray(apiOrders) || apiOrders.length === 0) {
+      return local;
+    }
+    const localIds = new Set(local.map((o: any) => o.orderId || String(o.id)));
+    const uniqueApi = (apiOrders as any[]).filter((o: any) => !localIds.has(o.orderId || String(o.id)));
+    return [...local, ...uniqueApi];
+  }, [mockOrdersList, apiOrders]);
 
   const filteredOrders = activeOrders.filter((ord) => {
     const matchesStatus = !filterStatus || ord.status === filterStatus;
@@ -359,25 +393,32 @@ export default function AdminPage() {
 
   const handleStatusChange = (idOrOrderId: number | string, newStatus: "pending" | "in_progress" | "completed") => {
     playClick();
-    if (isIdPassAuthenticated || (!apiOrders || apiOrders.length === 0)) {
-      setMockOrdersList((prev) =>
-        prev.map((item) => (item.id === idOrOrderId || item.orderId === idOrOrderId ? { ...item, status: newStatus } : item))
-      );
-      if (selectedOrder && (selectedOrder.id === idOrOrderId || selectedOrder.orderId === idOrOrderId)) {
-        setSelectedOrder((prev) => (prev ? { ...prev, status: newStatus } : null));
-      }
-      playSuccess();
-      toast({ title: `Order status updated to ${newStatus.toUpperCase()}` });
-    } else {
+    setMockOrdersList((prev) => {
+      const updated = prev.map((item) => (item.id === idOrOrderId || item.orderId === idOrOrderId ? { ...item, status: newStatus } : item));
+      try {
+        localStorage.setItem("mercury_mock_orders", JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
+    if (selectedOrder && (selectedOrder.id === idOrOrderId || selectedOrder.orderId === idOrOrderId)) {
+      setSelectedOrder((prev) => (prev ? { ...prev, status: newStatus } : null));
+    }
+    if (!isIdPassAuthenticated && apiOrders && apiOrders.length > 0) {
       updateStatusMutation.mutate({ id: Number(idOrOrderId), data: { status: newStatus } });
     }
+    playSuccess();
+    toast({ title: `Order status updated to ${newStatus.toUpperCase()}` });
   };
 
   const handleSaveAdminNotes = (idOrOrderId: number | string, notesText: string) => {
     playClick();
-    setMockOrdersList((prev) =>
-      prev.map((item) => (item.id === idOrOrderId || item.orderId === idOrOrderId ? { ...item, adminNotes: notesText } : item))
-    );
+    setMockOrdersList((prev) => {
+      const updated = prev.map((item) => (item.id === idOrOrderId || item.orderId === idOrOrderId ? { ...item, adminNotes: notesText } : item));
+      try {
+        localStorage.setItem("mercury_mock_orders", JSON.stringify(updated));
+      } catch (e) {}
+      return updated;
+    });
     if (selectedOrder && (selectedOrder.id === idOrOrderId || selectedOrder.orderId === idOrOrderId)) {
       setSelectedOrder((prev) => (prev ? { ...prev, adminNotes: notesText } : null));
     }

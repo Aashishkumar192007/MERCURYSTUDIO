@@ -147,9 +147,42 @@ export function BookingWizardSection({ preselectedService }: { preselectedServic
     };
 
     try {
+      const fallbackList = [
+        {
+          id: 101,
+          orderId: "#MRC-8924-X",
+          customerName: "Alexander Vance",
+          email: "alexander@vance.io",
+          websiteType: "Luxury Brand & 3D Configurator",
+          status: "in_progress" as const,
+          budget: 250000,
+          currency: "INR",
+          timeline: "2 Weeks",
+          features: ["Payments", "Interactive Booking", "R3F Shaders"],
+          notes: "We need an Apple-keynote style 3D watch showcase with real-time tourbillon rotation and sub-100ms checkout.",
+          adminNotes: "Assigned to Lead R3F Squad. Shader optimization phase complete. Currently testing mobile OLED framerates.",
+          createdAt: new Date(Date.now() - 3600000 * 48).toISOString(),
+        },
+        {
+          id: 102,
+          orderId: "#MRC-7712-A",
+          customerName: "Elena Rostova",
+          email: "elena@neurallabs.ai",
+          websiteType: "AI Volumetric Dashboard",
+          status: "pending" as const,
+          budget: 450000,
+          currency: "INR",
+          timeline: "ASAP Priority Sprint",
+          features: ["AI Integration", "Real-Time WebSocket", "Cyberpunk HUD"],
+          notes: "Need a high-density neural telemetry dashboard connecting directly to our multi-billion parameter LLM cluster.",
+          adminNotes: "Pending kickoff verification call scheduled for Tuesday.",
+          createdAt: new Date(Date.now() - 3600000 * 12).toISOString(),
+        },
+      ];
       const stored = localStorage.getItem("mercury_mock_orders");
-      const list = stored ? JSON.parse(stored) : [];
-      localStorage.setItem("mercury_mock_orders", JSON.stringify([newOrder, ...list]));
+      const list = stored ? JSON.parse(stored) : fallbackList;
+      const updatedList = [newOrder, ...list.filter((o: any) => o.orderId !== newOrder.orderId)];
+      localStorage.setItem("mercury_mock_orders", JSON.stringify(updatedList));
       sessionStorage.setItem("mercury_prefill_code", randomId);
       sessionStorage.setItem("mercury_prefill_name", newOrder.customerName);
     } catch (err) {
