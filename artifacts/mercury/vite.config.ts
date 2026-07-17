@@ -3,36 +3,37 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 
-
-
+const isVercel = process.env.VERCEL === '1';
 const rawPort = process.env.PORT ?? '1200';
-
 const port = Number(rawPort);
 
-if (Number.isNaN(port) || port <= 0) {
+if (!isVercel && (Number.isNaN(port) || port <= 0)) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
 const basePath = process.env.BASE_PATH ?? '/';
+
+const isReplitDev =
+  process.env.NODE_ENV !== 'production' &&
+  process.env.REPL_ID !== undefined;
+
+const replitPlugins = isReplitDev
+  ? await Promise.all([
+      import('@replit/vite-plugin-cartographer').then((m) =>
+        m.cartographer({
+          root: path.resolve(import.meta.dirname, '..'),
+        }),
+      ),
+      import('@replit/vite-plugin-dev-banner').then((m) => m.devBanner()),
+    ])
+  : [];
 
 export default defineConfig({
   base: basePath,
   plugins: [
     react(),
     tailwindcss({ optimize: false }),
-    ...(process.env.NODE_ENV !== 'production' &&
-    process.env.REPL_ID !== undefined
-      ? [
-          await import('@replit/vite-plugin-cartographer').then((m) =>
-            m.cartographer({
-              root: path.resolve(import.meta.dirname, '..'),
-            }),
-          ),
-          await import('@replit/vite-plugin-dev-banner').then((m) =>
-            m.devBanner(),
-          ),
-        ]
-      : []),
+    ...replitPlugins,
   ],
   resolve: {
     alias: {
@@ -50,10 +51,21 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, 'dist/public'),
     emptyOutDir: true,
+    // Improve chunk splitting for performance
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-core': ['react', 'react-dom'],
+          'three-core': ['three', '@react-three/fiber', '@react-three/drei'],
+          'framer': ['framer-motion'],
+          'gsap': ['gsap'],
+        },
+      },
+    },
   },
   server: {
-    port,
-    strictPort: true,
+    port: isVercel ? 3000 : port,
+    strictPort: !isVercel,
     host: '0.0.0.0',
     allowedHosts: true,
     hmr: {
@@ -64,7 +76,7 @@ export default defineConfig({
     },
   },
   preview: {
-    port,
+    port: isVercel ? 3000 : port,
     host: '0.0.0.0',
     allowedHosts: true,
   },
