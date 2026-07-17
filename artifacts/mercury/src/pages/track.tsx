@@ -96,6 +96,36 @@ const fallbackOrders: OrderItem[] = [
     adminNotes: "Project successfully deployed to Vercel Edge. Client signed off with 100/100 Lighthouse score.",
     createdAt: new Date(Date.now() - 3600000 * 180).toISOString(),
   },
+  {
+    id: 104,
+    orderId: "#MRC-3310-C",
+    customerName: "Sophia K.",
+    email: "sophia@omakase.jp",
+    websiteType: "Restaurant & Sensory Menu",
+    status: "in_progress",
+    budget: 150000,
+    currency: "INR",
+    timeline: "2 Weeks",
+    features: ["Table Reservation", "Interactive Menu", "Resend API"],
+    notes: "Wabi-sabi minimalist dining portal with subtle water ripple shaders.",
+    adminNotes: "Ripple shader compiled. Connecting Resend email booking confirmation hook.",
+    createdAt: new Date(Date.now() - 3600000 * 72).toISOString(),
+  },
+  {
+    id: 105,
+    orderId: "#MRC-5509-D",
+    customerName: "David Sterling",
+    email: "sterling@horizon.vc",
+    websiteType: "Portfolio & VC Showcase",
+    status: "pending",
+    budget: 200000,
+    currency: "INR",
+    timeline: "1 Week",
+    features: ["Awwwards Grade", "Minimalist Editorial"],
+    notes: "Monochrome brutalist typography layout with high speed physics scrolling.",
+    adminNotes: "Kickoff scheduled. Typography tokens imported.",
+    createdAt: new Date(Date.now() - 3600000 * 30).toISOString(),
+  },
 ];
 
 export default function TrackOrderPage() {
@@ -138,7 +168,7 @@ export default function TrackOrderPage() {
           (o) =>
             o.orderId?.toLowerCase() === code.toLowerCase() ||
             `#mrc-${o.id}` === code.toLowerCase() ||
-            String(o.id) === code
+            `${o.id}` === code.toLowerCase()
         );
         if (matched) {
           sessionStorage.setItem("mercury_active_client_order", JSON.stringify(matched));
@@ -147,6 +177,14 @@ export default function TrackOrderPage() {
       }
     }
     return null;
+  });
+
+  const [allQueueOrders, setAllQueueOrders] = useState<OrderItem[]>(() => {
+    if (typeof window !== "undefined") {
+      const stored = localStorage.getItem("mercury_mock_orders");
+      return stored ? JSON.parse(stored) : fallbackOrders;
+    }
+    return fallbackOrders;
   });
 
   const { toast } = useToast();
@@ -158,13 +196,18 @@ export default function TrackOrderPage() {
     { query: { queryKey: getTrackOrderQueryKey({ orderId: inputCode }), enabled: false, retry: false } }
   );
 
-  // Sync clientOrder with local storage updates from Admin Portal
+  // Live telemetry sync: update both active clientOrder AND full engineering queue from localStorage
   useEffect(() => {
-    if (clientOrder) {
+    const syncQueueAndClient = () => {
       const stored = localStorage.getItem("mercury_mock_orders");
-      if (stored) {
-        try {
-          const list: OrderItem[] = JSON.parse(stored);
+      const list: OrderItem[] = stored ? JSON.parse(stored) : fallbackOrders;
+      if (Array.isArray(list)) {
+        setAllQueueOrders((prev) => {
+          if (JSON.stringify(prev) !== JSON.stringify(list)) return list;
+          return prev;
+        });
+
+        if (clientOrder) {
           const updated = list.find(
             (o) => o.orderId === clientOrder.orderId || o.id === clientOrder.id
           );
@@ -172,11 +215,20 @@ export default function TrackOrderPage() {
             setClientOrder(updated);
             sessionStorage.setItem("mercury_active_client_order", JSON.stringify(updated));
           }
-        } catch (err) {
-          // ignore
         }
       }
-    }
+    };
+
+    syncQueueAndClient();
+    window.addEventListener("storage", syncQueueAndClient);
+    window.addEventListener("focus", syncQueueAndClient);
+    const interval = setInterval(syncQueueAndClient, 1200);
+
+    return () => {
+      window.removeEventListener("storage", syncQueueAndClient);
+      window.removeEventListener("focus", syncQueueAndClient);
+      clearInterval(interval);
+    };
   }, [clientOrder]);
 
   const handleClientLogin = (e: React.FormEvent) => {
@@ -584,6 +636,104 @@ export default function TrackOrderPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            </div>
+
+            {/* Live Master Engineering Queue Table (`which will show all the orders in the que , which we will update by admin page`) */}
+            <div className="bg-[#0a0a0f] border-2 border-cyan-400/40 rounded-3xl p-6 sm:p-8 shadow-[0_0_80px_rgba(0,240,255,0.15)] space-y-6 relative overflow-hidden">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/10">
+                <div>
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs font-mono uppercase tracking-widest mb-2">
+                    <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                    <span>[ MERCURY GLOBAL PRODUCTION QUEUE ]</span>
+                  </div>
+                  <h3 className="text-xl sm:text-2xl font-display font-extrabold text-white">
+                    All Active Missions & Pipeline Queue
+                  </h3>
+                  <p className="text-xs sm:text-sm text-white/50 font-sans mt-0.5">
+                    Real-time position and status of every client project assigned to our engineering squads. Updated live by Admin HQ.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 text-xs font-mono text-cyan-400 bg-white/5 px-3 py-1.5 rounded-xl border border-white/10 shrink-0">
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                  <span>{allQueueOrders.length} ORDERS IN QUEUE</span>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse min-w-[640px]">
+                  <thead>
+                    <tr className="border-b border-white/10 text-[11px] font-mono uppercase text-white/40 tracking-wider">
+                      <th className="py-3 px-4">Queue #</th>
+                      <th className="py-3 px-4">Order Code</th>
+                      <th className="py-3 px-4">Client / Company</th>
+                      <th className="py-3 px-4">Stack & Architecture</th>
+                      <th className="py-3 px-4">Timeline</th>
+                      <th className="py-3 px-4 text-right">Sprint Status</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/5 text-sm font-sans">
+                    {allQueueOrders.map((ord, idx) => {
+                      const isCurrentClient =
+                        clientOrder && (ord.orderId === clientOrder.orderId || ord.id === clientOrder.id);
+                      return (
+                        <tr
+                          key={ord.id || idx}
+                          className={cn(
+                            "transition-colors hover:bg-white/[0.03]",
+                            isCurrentClient ? "bg-cyan-500/10 border-l-4 border-l-cyan-400 font-medium" : ""
+                          )}
+                        >
+                          <td className="py-4 px-4 font-mono font-bold text-white/80">
+                            <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-xs">
+                              #{idx + 1}
+                            </span>
+                          </td>
+                          <td className="py-4 px-4 font-mono font-bold text-cyan-400">
+                            {ord.orderId || `#MRC-${ord.id}`}
+                            {isCurrentClient && (
+                              <span className="ml-2 px-2 py-0.5 rounded bg-cyan-400 text-black font-mono text-[10px] font-extrabold uppercase shadow-[0_0_12px_rgba(0,240,255,0.6)]">
+                                YOUR MISSION
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-4 px-4 text-white">
+                            <div className="font-bold">
+                              {isCurrentClient ? ord.customerName : ord.customerName.replace(/(\w+)\s+(\w+)/, "$1 $2.")}
+                            </div>
+                            <div className="text-xs text-white/40 font-mono">{ord.email}</div>
+                          </td>
+                          <td className="py-4 px-4 text-white/70 font-medium">
+                            {ord.websiteType || "Custom 3D Stack"}
+                          </td>
+                          <td className="py-4 px-4 font-mono text-xs text-white/60">
+                            {ord.timeline || "Priority Sprint"}
+                          </td>
+                          <td className="py-4 px-4 text-right">
+                            <span
+                              className={cn(
+                                "inline-flex items-center px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider border",
+                                ord.status === "pending" && "bg-amber-400/15 text-amber-300 border-amber-400/40",
+                                ord.status === "in_progress" && "bg-cyan-400/15 text-cyan-300 border-cyan-400/40 shadow-[0_0_12px_rgba(0,240,255,0.4)]",
+                                ord.status === "completed" && "bg-emerald-400/15 text-emerald-300 border-emerald-400/40"
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  "w-1.5 h-1.5 rounded-full mr-2",
+                                  ord.status === "pending" && "bg-amber-400",
+                                  ord.status === "in_progress" && "bg-cyan-400 animate-ping",
+                                  ord.status === "completed" && "bg-emerald-400"
+                                )}
+                              />
+                              {ord.status.replace("_", " ")}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
 

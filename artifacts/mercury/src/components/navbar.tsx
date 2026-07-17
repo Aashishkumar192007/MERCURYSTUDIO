@@ -101,12 +101,12 @@ export function Navbar() {
             ) : (
               <>
                 <Link
-                  href="/track"
+                  href="/client-login"
                   onClick={playClick}
                   onMouseEnter={playHover}
-                  className="hidden sm:inline-flex text-xs font-mono uppercase tracking-widest text-white/60 hover:text-cyan-300 transition-colors px-3"
+                  className="hidden sm:inline-flex items-center gap-1.5 text-xs font-mono uppercase tracking-widest text-cyan-400 hover:text-cyan-300 transition-colors px-3 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-400/30"
                 >
-                  Track ID
+                  <span>🔐 Client Login & Queue</span>
                 </Link>
                 <a
                   href="/#booking"

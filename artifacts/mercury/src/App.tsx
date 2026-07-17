@@ -165,6 +165,9 @@ function ClerkProviderWithRoutes() {
             <Route path="/sign-in/*?" component={SignInPage} />
             <Route path="/sign-up/*?" component={SignUpPage} />
             <Route path="/track" component={TrackOrderPage} />
+            <Route path="/client-login" component={TrackOrderPage} />
+            <Route path="/client" component={TrackOrderPage} />
+            <Route path="/queue" component={TrackOrderPage} />
             <Route path="/dashboard" component={DashboardPage} />
             <Route path="/admin" component={AdminPage} />
             <Route component={NotFound} />
