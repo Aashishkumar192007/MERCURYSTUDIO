@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useMercuryAudio } from "@/components/mercury-audio";
+import { isLowEndDevice } from "@/lib/performance";
 
 export function MercuryFooter() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -12,14 +13,19 @@ export function MercuryFooter() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const isLowEnd = isLowEndDevice();
+
     let animId: number;
     let width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth);
     let height = (canvas.height = canvas.parentElement?.clientHeight || 450);
 
     const handleResize = () => {
       if (!canvas) return;
-      width = canvas.width = canvas.parentElement?.clientWidth || window.innerWidth;
-      height = canvas.height = canvas.parentElement?.clientHeight || 450;
+      const newW = canvas.parentElement?.clientWidth || window.innerWidth;
+      const newH = canvas.parentElement?.clientHeight || 450;
+      if (Math.abs(newW - width) < 5 && Math.abs(newH - height) < 120) return;
+      width = canvas.width = newW;
+      height = canvas.height = newH;
     };
     window.addEventListener("resize", handleResize);
 
@@ -33,19 +39,29 @@ export function MercuryFooter() {
     }
 
     const stars: Star[] = [];
-    const count = 75;
+    const count = isLowEnd ? 22 : 60;
     for (let i = 0; i < count; i++) {
       stars.push({
         x: Math.random() * width,
         y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: (Math.random() - 0.5) * 0.4,
-        radius: Math.random() * 1.5 + 0.5,
+        vx: (Math.random() - 0.5) * (isLowEnd ? 0.25 : 0.4),
+        vy: (Math.random() - 0.5) * (isLowEnd ? 0.25 : 0.4),
+        radius: Math.random() * (isLowEnd ? 1.2 : 1.5) + 0.5,
         alpha: Math.random() * 0.7 + 0.3,
       });
     }
 
-    const render = () => {
+    let lastFrameTime = 0;
+    const targetInterval = isLowEnd ? 1000 / 30 : 0;
+
+    const render = (timestamp: number) => {
+      animId = requestAnimationFrame(render);
+
+      if (targetInterval > 0 && timestamp - lastFrameTime < targetInterval) {
+        return;
+      }
+      lastFrameTime = timestamp;
+
       ctx.clearRect(0, 0, width, height);
 
       stars.forEach((s) => {
@@ -57,32 +73,37 @@ export function MercuryFooter() {
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
         ctx.fillStyle = `rgba(0, 240, 255, ${s.alpha})`;
-        ctx.shadowBlur = 8;
-        ctx.shadowColor = "#00f0ff";
+        if (!isLowEnd) {
+          ctx.shadowBlur = 4;
+          ctx.shadowColor = "#00f0ff";
+        }
         ctx.fill();
+        if (!isLowEnd) ctx.shadowBlur = 0;
       });
 
       // Draw glowing constellation lines
       ctx.lineWidth = 0.5;
+      const maxDistSq = isLowEnd ? 4900 : 8100; // 70px on low-end vs 90px on desktop
+      const maxDist = isLowEnd ? 70 : 90;
+
       for (let i = 0; i < stars.length; i++) {
         for (let j = i + 1; j < stars.length; j++) {
           const dx = stars[i].x - stars[j].x;
           const dy = stars[i].y - stars[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 90) {
+          const distSq = dx * dx + dy * dy;
+          if (distSq < maxDistSq) {
+            const dist = Math.sqrt(distSq);
             ctx.beginPath();
             ctx.moveTo(stars[i].x, stars[i].y);
             ctx.lineTo(stars[j].x, stars[j].y);
-            ctx.strokeStyle = `rgba(0, 240, 255, ${(1 - dist / 90) * 0.25})`;
+            ctx.strokeStyle = `rgba(0, 240, 255, ${(1 - dist / maxDist) * 0.25})`;
             ctx.stroke();
           }
         }
       }
-
-      animId = requestAnimationFrame(render);
     };
 
-    render();
+    animId = requestAnimationFrame(render);
 
     return () => {
       cancelAnimationFrame(animId);

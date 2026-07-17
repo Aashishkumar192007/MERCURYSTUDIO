@@ -5,6 +5,7 @@ import * as THREE from "three";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useMercuryAudio } from "@/components/mercury-audio";
+import { isLowEndDevice, getOptimalDpr } from "@/lib/performance";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -480,7 +481,8 @@ export function ScrollExplosionSection() {
         <Suspense fallback={null}>
           <Canvas
             camera={{ position: [0, 0, 9.5], fov: 55 }}
-            gl={{ antialias: true, alpha: true }}
+            dpr={getOptimalDpr()}
+            gl={{ antialias: !isLowEndDevice(), alpha: true, powerPreference: "high-performance" }}
           >
             <ExplosionScene progress={scrollProgress} />
           </Canvas>

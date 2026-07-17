@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMercuryAudio } from "@/components/mercury-audio";
+import { isLowEndDevice } from "@/lib/performance";
 
 export function PremiumLoader({ onComplete }: { onComplete: () => void }) {
   const [progress, setProgress] = useState(0);
@@ -39,6 +40,8 @@ export function PremiumLoader({ onComplete }: { onComplete: () => void }) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const isLowEnd = isLowEndDevice();
+
     let animId: number;
     let width = (canvas.width = window.innerWidth);
     let height = (canvas.height = window.innerHeight);
@@ -63,7 +66,7 @@ export function PremiumLoader({ onComplete }: { onComplete: () => void }) {
     }
 
     const particles: Particle[] = [];
-    const count = 240;
+    const count = isLowEnd ? 40 : 150;
     const colors = ["#00f0ff", "#0088ff", "#ffffff", "#8844ff", "#00ffcc"];
 
     // Target positions forming roughly around center text area
@@ -86,7 +89,17 @@ export function PremiumLoader({ onComplete }: { onComplete: () => void }) {
       });
     }
 
-    const render = () => {
+    let lastFrameTime = 0;
+    const targetInterval = isLowEnd ? 1000 / 30 : 0;
+
+    const render = (timestamp: number) => {
+      animId = requestAnimationFrame(render);
+
+      if (targetInterval > 0 && timestamp - lastFrameTime < targetInterval) {
+        return;
+      }
+      lastFrameTime = timestamp;
+
       ctx.fillStyle = "rgba(5, 5, 5, 0.22)";
       ctx.fillRect(0, 0, width, height);
 
@@ -94,9 +107,8 @@ export function PremiumLoader({ onComplete }: { onComplete: () => void }) {
         // Pull particles toward their forge coordinates
         const dx = p.targetX - p.x;
         const dy = p.targetY - p.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-
-        if (dist > 5) {
+        const distSq = dx * dx + dy * dy;
+        if (distSq > 25) {
           p.vx = p.vx * 0.94 + dx * 0.008;
           p.vy = p.vy * 0.94 + dy * 0.008;
         } else {
@@ -112,20 +124,27 @@ export function PremiumLoader({ onComplete }: { onComplete: () => void }) {
         ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
         ctx.fillStyle = p.color;
         ctx.globalAlpha = p.alpha;
-        ctx.shadowBlur = 12;
-        ctx.shadowColor = p.color;
+        if (!isLowEnd) {
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = p.color;
+        }
         ctx.fill();
+        if (!isLowEnd) ctx.shadowBlur = 0;
       });
 
       // Connect nearby particles in forging stage
       ctx.globalAlpha = 0.18;
       ctx.lineWidth = 0.6;
+      const maxDistSq = isLowEnd ? 1600 : 2304; // 40px vs 48px
+      const maxDist = isLowEnd ? 40 : 48;
+
       for (let i = 0; i < particles.length; i++) {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x;
           const dy = particles[i].y - particles[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 48) {
+          const distSq = dx * dx + dy * dy;
+          if (distSq < maxDistSq) {
+            const dist = Math.sqrt(distSq);
             ctx.beginPath();
             ctx.moveTo(particles[i].x, particles[i].y);
             ctx.lineTo(particles[j].x, particles[j].y);
@@ -134,11 +153,9 @@ export function PremiumLoader({ onComplete }: { onComplete: () => void }) {
           }
         }
       }
-
-      animId = requestAnimationFrame(render);
     };
 
-    render();
+    animId = requestAnimationFrame(render);
 
     return () => {
       cancelAnimationFrame(animId);

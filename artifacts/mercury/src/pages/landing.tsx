@@ -15,6 +15,7 @@ import { BookingWizardSection } from "@/components/booking-wizard-section";
 import { ContactSection } from "@/components/contact-section";
 import { PremiumLoader } from "@/components/premium-loader";
 import { useMercuryAudio } from "@/components/mercury-audio";
+import { isLowEndDevice, getOptimalDpr, getParticleScale } from "@/lib/performance";
 
 // ─── 3D Hero Laptop Model with Volumetric Lighting & Reflections ──────────────
 function HeroLaptop() {
@@ -118,15 +119,19 @@ export default function LandingPage() {
           {/* Animated Background Stars, Fog & Light Rays */}
           <div className="absolute inset-0 z-0 pointer-events-none">
             <Suspense fallback={null}>
-              <Canvas camera={{ position: [0, 0, 7.5], fov: 55 }} gl={{ antialias: true, alpha: true }}>
-                <ambientLight intensity={0.25} />
-                <pointLight position={[5, 8, 5]} intensity={2.8} color="#00f0ff" />
-                <pointLight position={[-5, -5, 3]} intensity={2.0} color="#0a84ff" />
-                <pointLight position={[0, 12, -4]} intensity={1.5} color="#ffffff" />
+              <Canvas
+                camera={{ position: [0, 0, 7.5], fov: 55 }}
+                dpr={getOptimalDpr()}
+                gl={{ antialias: !isLowEndDevice(), alpha: true, powerPreference: "high-performance" }}
+              >
+                <ambientLight intensity={isLowEndDevice() ? 0.4 : 0.25} />
+                <pointLight position={[5, 8, 5]} intensity={isLowEndDevice() ? 1.5 : 2.8} color="#00f0ff" />
+                {!isLowEndDevice() && <pointLight position={[-5, -5, 3]} intensity={2.0} color="#0a84ff" />}
+                {!isLowEndDevice() && <pointLight position={[0, 12, -4]} intensity={1.5} color="#ffffff" />}
 
                 {/* Animated Starfield & Particles */}
-                <Sparkles count={220} scale={[22, 16, 12]} size={2.2} speed={0.4} opacity={0.75} color="#00f0ff" />
-                <Sparkles count={120} scale={[16, 12, 10]} size={1.4} speed={0.2} opacity={0.45} color="#ffffff" />
+                <Sparkles count={getParticleScale(220)} scale={[22, 16, 12]} size={2.2} speed={isLowEndDevice() ? 0.2 : 0.4} opacity={0.75} color="#00f0ff" />
+                {!isLowEndDevice() && <Sparkles count={getParticleScale(120)} scale={[16, 12, 10]} size={1.4} speed={0.2} opacity={0.45} color="#ffffff" />}
 
                 {/* Floating 3D Laptop */}
                 <HeroLaptop />

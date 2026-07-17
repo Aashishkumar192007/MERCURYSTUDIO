@@ -4,6 +4,7 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Float, MeshDistortMaterial } from "@react-three/drei";
 import * as THREE from "three";
 import { useMercuryAudio } from "@/components/mercury-audio";
+import { isLowEndDevice, getOptimalDpr } from "@/lib/performance";
 
 // ─── Live 3D Metallic Nothing/Linear Orb for Split Layout ─────────────────────
 function SplitOrb() {
@@ -149,10 +150,14 @@ export function WhyMercurySection() {
           <div className="lg:col-span-5 h-[420px] relative rounded-3xl bg-gradient-to-b from-white/[0.03] to-transparent border border-white/10 overflow-hidden flex items-center justify-center shadow-2xl">
             <div className="absolute inset-0 z-0">
               <Suspense fallback={null}>
-                <Canvas camera={{ position: [0, 0, 5.5], fov: 50 }} gl={{ antialias: true, alpha: true }}>
-                  <ambientLight intensity={0.4} />
-                  <pointLight position={[4, 5, 4]} intensity={2.5} color="#00f0ff" />
-                  <pointLight position={[-4, -4, 2]} intensity={1.5} color="#4466ff" />
+                <Canvas
+                  camera={{ position: [0, 0, 5.5], fov: 50 }}
+                  dpr={getOptimalDpr()}
+                  gl={{ antialias: !isLowEndDevice(), alpha: true, powerPreference: "high-performance" }}
+                >
+                  <ambientLight intensity={isLowEndDevice() ? 0.6 : 0.4} />
+                  <pointLight position={[4, 5, 4]} intensity={isLowEndDevice() ? 1.5 : 2.5} color="#00f0ff" />
+                  {!isLowEndDevice() && <pointLight position={[-4, -4, 2]} intensity={1.5} color="#4466ff" />}
                   <SplitOrb />
                 </Canvas>
               </Suspense>

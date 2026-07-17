@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { motion, useSpring } from "framer-motion";
 import { Mail, Instagram, MessageCircle, PhoneCall, ArrowUpRight } from "lucide-react";
 import { useMercuryAudio } from "@/components/mercury-audio";
+import { isLowEndDevice, getOptimalDpr } from "@/lib/performance";
 
 // ─── 3D Interactive Floating Earth / Wireframe Globe ──────────────────────────
 function FloatingEarth() {
@@ -194,10 +195,14 @@ export function ContactSection() {
           <div className="lg:col-span-5 h-[480px] sm:h-[550px] relative rounded-3xl bg-[#08080c]/80 border border-white/10 flex items-center justify-center overflow-hidden shadow-2xl">
             <div className="absolute inset-0 z-0 cursor-grab active:cursor-grabbing">
               <Suspense fallback={null}>
-                <Canvas camera={{ position: [0, 0, 4.2], fov: 50 }} gl={{ antialias: true, alpha: true }}>
-                  <ambientLight intensity={0.5} />
-                  <pointLight position={[5, 6, 5]} intensity={2.5} color="#00f0ff" />
-                  <pointLight position={[-5, -4, 2]} intensity={1.8} color="#0a84ff" />
+                <Canvas
+                  camera={{ position: [0, 0, 4.2], fov: 50 }}
+                  dpr={getOptimalDpr()}
+                  gl={{ antialias: !isLowEndDevice(), alpha: true, powerPreference: "high-performance" }}
+                >
+                  <ambientLight intensity={isLowEndDevice() ? 0.7 : 0.5} />
+                  <pointLight position={[5, 6, 5]} intensity={isLowEndDevice() ? 1.5 : 2.5} color="#00f0ff" />
+                  {!isLowEndDevice() && <pointLight position={[-5, -4, 2]} intensity={1.8} color="#0a84ff" />}
                   <FloatingEarth />
                   <OrbitControls enableZoom={false} enablePan={false} autoRotate={false} />
                 </Canvas>
