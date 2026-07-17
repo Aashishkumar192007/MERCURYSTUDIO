@@ -333,20 +333,6 @@ export default function AdminPage() {
               <Unlock className="w-4 h-4" /> Unlock Command HQ
             </button>
           </form>
-
-          {/* Helper Credentials Box */}
-          <div className="mt-8 pt-6 border-t border-white/10 text-center">
-            <div className="text-[10px] font-mono text-white/40 uppercase tracking-widest mb-2">
-              [ AUTHORIZED CREDENTIALS GUIDE ]
-            </div>
-            <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10 text-xs font-mono text-cyan-300/90 space-y-1 select-all">
-              <div>ID: <span className="text-white font-bold">mercury-admin</span></div>
-              <div>PASS: <span className="text-white font-bold">mercury2026</span></div>
-            </div>
-            <div className="text-[10px] text-white/35 font-sans mt-2">
-              Enter these exact credentials above to verify ID PASS and enter the restricted HQ dashboard.
-            </div>
-          </div>
         </motion.div>
       </div>
     );
