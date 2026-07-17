@@ -1,371 +1,238 @@
-import React, { useRef, useEffect } from "react";
-import { Link } from "wouter";
-import { Canvas, useThree } from "@react-three/fiber";
-import { Environment, Float, ContactShadows, PerspectiveCamera, Box, Plane } from "@react-three/drei";
+import React, { useState, Suspense, useRef } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Float, Sparkles, MeshDistortMaterial } from "@react-three/drei";
 import * as THREE from "three";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowUpRight, Sparkles as SparkleIcon, ChevronDown } from "lucide-react";
 import { Navbar } from "@/components/navbar";
-import { Footer } from "@/components/footer";
-import { ParticleField } from "@/components/particle-field";
-import { TechMarquee } from "@/components/tech-marquee";
-import { StatsCounter } from "@/components/stats-counter";
-import { WorkShowcase } from "@/components/work-showcase";
-import { ArrowRight, Code, Zap, Globe, Shield, Terminal, ArrowUpRight } from "lucide-react";
-import { motion } from "framer-motion";
+import { MercuryFooter } from "@/components/mercury-footer";
+import { ScrollExplosionSection } from "@/components/scroll-explosion-section";
+import { ServicesSection } from "@/components/services-section";
+import { WhyMercurySection } from "@/components/why-mercury-section";
+import { PortfolioSection } from "@/components/portfolio-section";
+import { ProcessTimelineSection } from "@/components/process-timeline-section";
+import { BookingWizardSection } from "@/components/booking-wizard-section";
+import { ContactSection } from "@/components/contact-section";
+import { PremiumLoader } from "@/components/premium-loader";
+import { useMercuryAudio } from "@/components/mercury-audio";
 
-gsap.registerPlugin(ScrollTrigger);
+// ─── 3D Hero Laptop Model with Volumetric Lighting & Reflections ──────────────
+function HeroLaptop() {
+  const groupRef = useRef<THREE.Group>(null);
+  
+  useFrame((state) => {
+    if (!groupRef.current) return;
+    // Slow cinematic rotation and volumetric floating
+    groupRef.current.rotation.y = state.clock.elapsedTime * 0.25;
+    groupRef.current.rotation.x = 0.15 + Math.sin(state.clock.elapsedTime * 0.8) * 0.05;
+    groupRef.current.position.y = Math.sin(state.clock.elapsedTime * 1.2) * 0.18;
+  });
 
-// Detect WebGL support once at module level (avoids re-detection on re-renders)
-function detectWebGL(): boolean {
-  try {
-    const canvas = document.createElement("canvas");
-    return !!(
-      window.WebGLRenderingContext &&
-      (canvas.getContext("webgl") || canvas.getContext("experimental-webgl"))
-    );
-  } catch {
-    return false;
-  }
-}
-const webGLSupported = detectWebGL();
-
-// A simple laptop representation since we might not have a model
-function Laptop({ ...props }) {
   return (
-    <group {...props}>
-      {/* Base */}
-      <Box args={[14, 0.5, 10]} position={[0, 0.25, 0]}>
-        <meshStandardMaterial color="#1a1a1a" metalness={0.8} roughness={0.2} />
-      </Box>
-      {/* Screen/Lid */}
-      <group position={[0, 0.5, -4.5]} rotation={[-0.2, 0, 0]}>
-        <Box args={[14, 9, 0.5]} position={[0, 4.5, 0]}>
-          <meshStandardMaterial color="#1a1a1a" metalness={0.8} roughness={0.2} />
-        </Box>
-        {/* Screen Glow */}
-        <Plane args={[13.5, 8.5]} position={[0, 4.5, 0.26]}>
-          <meshBasicMaterial color="#00f0ff" toneMapped={false} />
-        </Plane>
+    <Float speed={1.4} rotationIntensity={0.2} floatIntensity={0.6}>
+      <group ref={groupRef} position={[0, -0.3, 0]}>
+        {/* Aluminum Lid Shell */}
+        <mesh position={[0, 1.2, -1.0]} rotation={[-0.45, 0, 0]}>
+          <boxGeometry args={[3.8, 2.4, 0.06]} />
+          <meshStandardMaterial color="#c0c0c5" metalness={0.92} roughness={0.14} />
+        </mesh>
+
+        {/* OLED Screen Display with Electric Cyan Shimmer */}
+        <mesh position={[0, 1.2, -0.965]} rotation={[-0.45, 0, 0]}>
+          <boxGeometry args={[3.6, 2.2, 0.01]} />
+          <meshStandardMaterial
+            color="#040b18"
+            emissive="#00f0ff"
+            emissiveIntensity={0.55}
+            roughness={0.05}
+          />
+        </mesh>
+
+        {/* Base Keyboard Chassis */}
+        <mesh position={[0, 0, 0.2]}>
+          <boxGeometry args={[3.8, 0.08, 2.6]} />
+          <meshStandardMaterial color="#a8a8ae" metalness={0.9} roughness={0.18} />
+        </mesh>
+
+        {/* Keyboard Backlit Deck */}
+        <mesh position={[0, 0.045, -0.25]}>
+          <boxGeometry args={[3.2, 0.015, 1.4]} />
+          <meshStandardMaterial color="#111116" roughness={0.4} />
+        </mesh>
+
+        {/* Glass Touchpad */}
+        <mesh position={[0, 0.046, 0.8]}>
+          <boxGeometry args={[1.4, 0.015, 0.8]} />
+          <meshStandardMaterial color="#303038" metalness={0.8} roughness={0.1} />
+        </mesh>
+
+        {/* Realistic Shadow Plane */}
+        <mesh position={[0, -1.5, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[7, 7]} />
+          <meshBasicMaterial color="#00f0ff" transparent opacity={0.06} />
+        </mesh>
       </group>
-    </group>
+    </Float>
   );
 }
 
-function Scene() {
-  const cameraRef = useRef<THREE.PerspectiveCamera>(null);
-  const { size } = useThree();
+// ─── Main Landing Page Component ──────────────────────────────────────────────
+export default function LandingPage() {
+  const [isLoadingComplete, setIsLoadingComplete] = useState(false);
+  const [preselectedService, setPreselectedService] = useState<string | undefined>(undefined);
+  const { playClick, playHover } = useMercuryAudio();
 
-  useEffect(() => {
-    if (!cameraRef.current) return;
-    
-    // Initial camera pos
-    cameraRef.current.position.set(0, 15, 30);
-    cameraRef.current.lookAt(0, 5, 0);
+  const handleSelectService = (serviceTitle: string) => {
+    setPreselectedService(serviceTitle);
+    const bookingEl = document.getElementById("booking");
+    if (bookingEl) {
+      bookingEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
-    const tl = gsap.timeline({
-      scrollTrigger: {
-        trigger: ".hero-section",
-        start: "top top",
-        end: "+=150%",
-        scrub: 1,
-        pin: true,
-      }
-    });
-
-    // Zoom into the screen
-    tl.to(cameraRef.current.position, {
-      x: 0,
-      y: 5.5,
-      z: -3.5, // Move right up to the screen
-      ease: "power2.inOut"
-    }, 0);
-    
-    tl.to(cameraRef.current.rotation, {
-      x: 0, // Level out to look directly at the screen
-      ease: "power2.inOut"
-    }, 0);
-    
-    return () => {
-      ScrollTrigger.getAll().forEach(t => t.kill());
-    };
-  }, []);
+  const handleScrollTo = (id: string) => {
+    playClick();
+    const element = document.getElementById(id);
+    if (element) {
+      element.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   return (
     <>
-      <PerspectiveCamera ref={cameraRef} makeDefault fov={50} />
-      
-      <color attach="background" args={['#060608']} />
-      <ambientLight intensity={0.2} />
-      <spotLight position={[10, 20, 10]} angle={0.15} penumbra={1} intensity={2} color="#00f0ff" />
-      <pointLight position={[-10, 10, -10]} intensity={1} color="#0055ff" />
+      {/* Premium Particle Forge Loading Screen */}
+      {!isLoadingComplete && (
+        <PremiumLoader onComplete={() => setIsLoadingComplete(true)} />
+      )}
 
-      <Float speed={1.5} rotationIntensity={0.1} floatIntensity={0.5}>
-        <Laptop position={[0, 0, 0]} rotation={[0, 0, 0]} />
-      </Float>
+      <div className="min-h-screen bg-[#050505] text-white overflow-x-hidden relative selection:bg-cyan-400 selection:text-black">
+        <Navbar />
 
-      <ContactShadows position={[0, -2, 0]} opacity={0.5} scale={50} blur={2} far={10} />
-      <Environment preset="city" />
-    </>
-  );
-}
+        {/* ═══ 1. HERO SECTION: Floating Laptop + Volumetric Stars & Fog ═══ */}
+        <section
+          id="hero"
+          className="relative min-h-screen w-full flex flex-col items-center justify-center overflow-hidden pt-24 pb-16"
+          data-cursor="view"
+          data-cursor-label="SCROLL DOWN"
+        >
+          {/* Animated Background Stars, Fog & Light Rays */}
+          <div className="absolute inset-0 z-0 pointer-events-none">
+            <Suspense fallback={null}>
+              <Canvas camera={{ position: [0, 0, 7.5], fov: 55 }} gl={{ antialias: true, alpha: true }}>
+                <ambientLight intensity={0.25} />
+                <pointLight position={[5, 8, 5]} intensity={2.8} color="#00f0ff" />
+                <pointLight position={[-5, -5, 3]} intensity={2.0} color="#0a84ff" />
+                <pointLight position={[0, 12, -4]} intensity={1.5} color="#ffffff" />
 
-export default function LandingPage() {
-  return (
-    <div className="min-h-screen bg-background text-foreground overflow-x-hidden relative">
-      {/* Dot grid overlay */}
-      <div className="fixed inset-0 dot-grid pointer-events-none" style={{ zIndex: 0 }} />
-      
-      {/* Particle field - lower opacity outside hero */}
-      <div className="fixed inset-0 opacity-40" style={{ zIndex: -1 }}>
-        <ParticleField />
-      </div>
-      
-      <Navbar />
+                {/* Animated Starfield & Particles */}
+                <Sparkles count={220} scale={[22, 16, 12]} size={2.2} speed={0.4} opacity={0.75} color="#00f0ff" />
+                <Sparkles count={120} scale={[16, 12, 10]} size={1.4} speed={0.2} opacity={0.45} color="#ffffff" />
 
-      {/* Hero 3D Section */}
-      <section className="hero-section relative h-[100vh] w-full flex items-center justify-center overflow-hidden">
-        {/* Animated orb overlays */}
-        <motion.div
-          animate={{ scale: [1, 1.15, 1], opacity: [0.3, 0.5, 0.3] }}
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full bg-cyan-500/30 blur-[120px] pointer-events-none"
-          style={{ zIndex: 1 }}
-        />
-        <motion.div
-          animate={{ scale: [1, 1.2, 1], opacity: [0.2, 0.4, 0.2] }}
-          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute bottom-1/4 left-1/4 w-[500px] h-[500px] rounded-full bg-blue-600/30 blur-[100px] pointer-events-none"
-          style={{ zIndex: 1 }}
-        />
-        
-        <div className="absolute inset-0 z-0">
-          {webGLSupported ? (
-            <Canvas dpr={[1, 2]}>
-              <Scene />
-            </Canvas>
-          ) : (
-            <div className="w-full h-full bg-[#060608] flex items-center justify-center overflow-hidden relative">
-              {/* Enhanced particle field for fallback */}
-              <div className="absolute inset-0 opacity-100">
-                <ParticleField />
-              </div>
-              {/* CSS-only animated gradient fallback */}
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_60%,rgba(0,240,255,0.07)_0%,transparent_70%)]" />
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_40%,rgba(0,85,255,0.08)_0%,transparent_60%)]" />
-              <div className="w-[560px] h-[340px] relative">
-                <div className="absolute inset-0 rounded-2xl border border-cyan-500/20 bg-gradient-to-br from-slate-900/60 to-slate-950/80" />
-                <div className="absolute inset-[2px] rounded-2xl border border-cyan-500/10 bg-gradient-to-br from-cyan-950/20 to-blue-950/20" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-40 h-1 bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent animate-pulse" />
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-        
-        {/* Overlay Content */}
-        <div className="absolute inset-0 z-10 pointer-events-none flex flex-col items-center justify-center text-center px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.5 }}
-            className="pointer-events-auto"
-          >
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-cyan-400 text-sm font-medium mb-6">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
-              </span>
-              Digital Craftsmanship
-            </div>
-            <h1 className="text-6xl md:text-8xl font-display font-bold tracking-tighter text-white mb-6 drop-shadow-2xl">
-              Precision <br className="hidden md:block" />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-600">Engineering.</span>
-            </h1>
-            <p className="text-lg md:text-xl text-white/70 max-w-2xl mx-auto mb-10 drop-shadow-md">
-              We build premium web applications for ambitious businesses. Uncompromising performance, stunning aesthetics, and elite execution.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <a 
-                href="https://forms.gle/placeholder" 
-                target="_blank" 
-                rel="noreferrer"
-                className="h-12 px-8 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold shadow-[0_0_30px_rgba(0,240,255,0.3)] hover:shadow-[0_0_40px_rgba(0,240,255,0.5)] transition-all hover:-translate-y-1 gap-2 group"
-              >
-                Start a Project <ArrowUpRight className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
-              </a>
-              <Link href="/track" className="h-12 px-8 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white font-medium backdrop-blur-sm transition-all border border-white/10">
-                Track Order
-              </Link>
-            </div>
-          </motion.div>
-          
-          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 animate-bounce flex flex-col items-center opacity-50">
-            <span className="text-xs tracking-widest uppercase mb-2">Scroll to enter</span>
-            <div className="w-[1px] h-10 bg-gradient-to-b from-white to-transparent" />
-          </div>
-        </div>
-      </section>
-
-      {/* Tech Marquee */}
-      <TechMarquee />
-
-      {/* Services Section */}
-      <section id="services" className="py-32 relative z-20 bg-background border-t border-white/5">
-        <div className="container mx-auto px-6">
-          <div className="mb-16 md:mb-24">
-            <h2 className="text-4xl md:text-5xl font-display font-bold tracking-tight mb-4">Our Expertise</h2>
-            <p className="text-white/50 max-w-xl text-lg">We don't do everything. We do web development, and we do it with absolute precision.</p>
-          </div>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              {
-                icon: <Code className="w-8 h-8 text-cyan-400" />,
-                title: "Web Applications",
-                desc: "Full-stack React, Next.js, and Vite applications tailored to your complex business logic."
-              },
-              {
-                icon: <Zap className="w-8 h-8 text-blue-500" />,
-                title: "High-Performance Sites",
-                desc: "Lightning fast marketing sites engineered to convert and rank at the top of search."
-              },
-              {
-                icon: <Terminal className="w-8 h-8 text-indigo-400" />,
-                title: "Custom Systems",
-                desc: "Bespoke CRMs, internal tools, and dashboards that your team will actually want to use."
-              }
-            ].map((s, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-                className="group relative p-8 rounded-2xl bg-[#0f0f12] border border-white/5 hover:border-cyan-500/30 transition-all hover:-translate-y-2 overflow-hidden"
-              >
-                {/* Glowing top border */}
-                <div className="absolute top-0 inset-x-0 h-[1px] bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-                
-                {/* Background gradient shift on hover */}
-                <div className="absolute inset-0 bg-gradient-to-br from-cyan-950/0 to-blue-950/0 group-hover:from-cyan-950/10 group-hover:to-blue-950/10 transition-all duration-500" />
-                
-                <div className="relative">
-                  <div className="w-16 h-16 rounded-xl bg-white/5 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform relative">
-                    <div className="absolute inset-0 rounded-xl bg-cyan-500/0 group-hover:bg-cyan-500/20 blur-xl animate-glow-pulse opacity-0 group-hover:opacity-100 transition-opacity" />
-                    {s.icon}
-                  </div>
-                  <h3 className="text-xl font-display font-semibold mb-3">{s.title}</h3>
-                  <p className="text-white/50 leading-relaxed">{s.desc}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Stats Counter */}
-      <StatsCounter />
-
-      {/* Work Showcase */}
-      <WorkShowcase />
-
-      {/* Process Section */}
-      <section className="py-32 relative z-20 bg-[#0a0a0c] border-t border-white/5">
-        <div className="container mx-auto px-6">
-          <div className="max-w-3xl mx-auto text-center mb-20">
-            <h2 className="text-4xl md:text-5xl font-display font-bold tracking-tight mb-6">How It Works</h2>
-            <p className="text-white/50 text-lg">A transparent, streamlined process from brief to deployment.</p>
+                {/* Floating 3D Laptop */}
+                <HeroLaptop />
+              </Canvas>
+            </Suspense>
           </div>
 
-          <div className="max-w-4xl mx-auto">
-            {[
-              { step: "01", title: "Discovery & Scope", desc: "You submit your brief via our portal. We analyze your requirements, establish technical constraints, and define the exact scope." },
-              { step: "02", title: "Engineering", desc: "You receive an Order ID to track progress live. Our team executes the build using modern stacks, maintaining strict quality control." },
-              { step: "03", title: "Deployment", desc: "Rigorous testing, final revisions, and a seamless launch to your domain. We hand over the keys and documentation." }
-            ].map((p, i) => (
-              <div key={i} className="flex flex-col md:flex-row gap-6 md:gap-12 items-start mb-12 last:mb-0">
-                <div className="text-5xl md:text-7xl font-display font-bold text-transparent bg-clip-text bg-gradient-to-b from-white/20 to-transparent shrink-0">
-                  {p.step}
-                </div>
-                <div className="pt-2 md:pt-4">
-                  <h3 className="text-2xl font-display font-semibold mb-3 text-white">{p.title}</h3>
-                  <p className="text-white/50 text-lg leading-relaxed">{p.desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+          {/* Volumetric Gradient Lighting Rigs */}
+          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[850px] h-[850px] rounded-full bg-cyan-500/18 blur-[160px] pointer-events-none animate-pulse" />
+          <div className="absolute bottom-1/4 left-1/4 w-[600px] h-[600px] rounded-full bg-blue-600/15 blur-[140px] pointer-events-none" />
 
-      {/* CTA Section */}
-      <section className="py-32 relative z-20 overflow-hidden border-t border-white/5">
-        {/* Animated orb overlays */}
-        <motion.div
-          animate={{ scale: [1, 1.15, 1], opacity: [0.2, 0.4, 0.2] }}
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-1/2 right-1/4 -translate-y-1/2 w-[500px] h-[500px] rounded-full bg-cyan-500/20 blur-[100px] pointer-events-none"
-        />
-        <motion.div
-          animate={{ scale: [1, 1.2, 1], opacity: [0.15, 0.3, 0.15] }}
-          transition={{ duration: 10, repeat: Infinity, ease: "easeInOut", delay: 1 }}
-          className="absolute bottom-0 left-1/3 w-[600px] h-[600px] rounded-full bg-blue-600/20 blur-[120px] pointer-events-none"
-        />
-        
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-cyan-900/10 pointer-events-none" />
-        
-        <div className="container mx-auto px-6 relative z-10 text-center">
-          <h2 className="text-5xl md:text-7xl font-display font-bold tracking-tight mb-8">
-            Ready to{" "}
-            <span 
-              className="inline-block bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-blue-500 to-cyan-400 bg-[length:200%_auto]"
-              style={{ animation: "shimmer 3s linear infinite" }}
+          {/* Foreground Hero Typography & CTAs */}
+          <div className="relative z-10 max-w-5xl mx-auto text-center px-4 sm:px-6 flex flex-col items-center mt-auto mb-12 pointer-events-auto">
+            {/* Floating Badge */}
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.2 }}
+              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 border border-white/15 text-cyan-300 text-xs font-mono uppercase tracking-[0.25em] mb-8 backdrop-blur-xl shadow-[0_0_25px_rgba(0,240,255,0.25)]"
             >
-              build?
-            </span>
-          </h2>
-          <p className="text-xl text-white/60 max-w-2xl mx-auto mb-10">
-            Stop compromising on your digital presence. Partner with Mercury to build software that scales with your ambition.
-          </p>
-          
-          <a 
-            href="https://forms.gle/placeholder" 
-            target="_blank" 
-            rel="noreferrer"
-            className="h-14 px-10 inline-flex items-center justify-center rounded-full bg-white text-black hover:bg-gray-200 font-semibold text-lg transition-transform hover:-translate-y-1 mb-8"
-          >
-            Start a Project
-          </a>
+              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+              [ MERCURY AAA ENGINE • 120 FPS ]
+            </motion.div>
 
-          {/* Social proof items */}
-          <div className="flex flex-wrap items-center justify-center gap-8 text-sm text-white/50">
-            <div className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-              Trusted by founders
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-              NDA available
-            </div>
-            <div className="flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-cyan-400" />
-              2-week kickoff
-            </div>
+            {/* Main Headline */}
+            <motion.h1
+              initial={{ opacity: 0, y: 35 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, delay: 0.3 }}
+              className="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-display font-extrabold tracking-tighter text-white mb-6 drop-shadow-2xl leading-[0.92] [text-shadow:0_15px_40px_rgba(0,240,255,0.35)]"
+            >
+              Websites That Feel Like{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-sky-200 to-blue-500 block sm:inline">
+                The Future.
+              </span>
+            </motion.h1>
+
+            {/* Subheadline */}
+            <motion.p
+              initial={{ opacity: 0, y: 35 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, delay: 0.4 }}
+              className="text-lg sm:text-xl md:text-2xl text-white/75 max-w-3xl mx-auto mb-10 font-sans leading-relaxed drop-shadow"
+            >
+              We don&apos;t just build websites. We engineer digital experiences with Apple-level precision, volumetric shaders, and zero-gravity choreography.
+            </motion.p>
+
+            {/* Primary & Secondary Buttons */}
+            <motion.div
+              initial={{ opacity: 0, y: 35 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.9, delay: 0.5 }}
+              className="flex flex-col sm:flex-row items-center justify-center gap-5 w-full sm:w-auto"
+            >
+              <button
+                type="button"
+                onClick={() => handleScrollTo("booking")}
+                onMouseEnter={playHover}
+                className="w-full sm:w-auto h-14 px-10 rounded-full bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-black font-display font-extrabold text-sm uppercase tracking-widest flex items-center justify-center gap-2.5 shadow-[0_0_35px_rgba(0,240,255,0.65)] transition-all hover:scale-105 group"
+              >
+                <span>Start Your Project</span>
+                <ArrowUpRight className="w-5 h-5 group-hover:translate-x-1 group-hover:-translate-y-1 transition-transform" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleScrollTo("work")}
+                onMouseEnter={playHover}
+                className="w-full sm:w-auto h-14 px-9 rounded-full bg-white/10 hover:bg-white/20 text-white font-mono text-xs uppercase tracking-widest border border-white/20 backdrop-blur-xl transition-all hover:scale-103"
+              >
+                View Our Work
+              </button>
+            </motion.div>
           </div>
 
-          {/* Animated dash line */}
-          <motion.div 
-            initial={{ scaleX: 0 }}
-            whileInView={{ scaleX: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 1.5, ease: "easeInOut" }}
-            className="mt-16 max-w-md mx-auto h-[1px] bg-gradient-to-r from-transparent via-white/20 to-transparent origin-center"
-          />
-        </div>
-      </section>
+          {/* Scroll Down Indicator */}
+          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-white/40 pointer-events-none animate-bounce">
+            <span className="text-[10px] font-mono tracking-widest uppercase">SCROLL TO EXPLODE</span>
+            <ChevronDown className="w-4 h-4 text-cyan-400" />
+          </div>
+        </section>
 
-      <Footer />
-    </div>
+        {/* ═══ 2. SCROLL EXPLOSION SECTION: The Main Attraction & Transformation ═══ */}
+        <ScrollExplosionSection />
+
+        {/* ═══ 3. SERVICES SECTION: 15 Bespoke Engineering Stacks ═══ */}
+        <ServicesSection onSelectService={handleSelectService} />
+
+        {/* ═══ 4. WHY MERCURY SECTION: Apple Typography + Animated Statistics ═══ */}
+        <WhyMercurySection />
+
+        {/* ═══ 5. PORTFOLIO SECTION: Horizontal Scroll + Fullscreen Case Studies ═══ */}
+        <PortfolioSection />
+
+        {/* ═══ 6. PROCESS TIMELINE SECTION: 7-Stage Orbital Pipeline ═══ */}
+        <ProcessTimelineSection />
+
+        {/* ═══ 7. BOOKING EXPERIENCE: Multi-Step Luxury Configurator Wizard ═══ */}
+        <BookingWizardSection preselectedService={preselectedService} />
+
+        {/* ═══ 8. CONTACT SECTION: Interactive 3D Globe + Magnetic Contact Cards ═══ */}
+        <ContactSection />
+
+        {/* ═══ 9. FOOTER: Animated Constellations & Orbital Links ═══ */}
+        <MercuryFooter />
+      </div>
+    </>
   );
 }

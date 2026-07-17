@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { Link } from "wouter";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
-import { useTrackOrder } from "@workspace/api-client-react";
+import { MercuryFooter } from "@/components/mercury-footer";
+import { useTrackOrder, getTrackOrderQueryKey } from "@workspace/api-client-react";
 import { Search, ArrowRight, CheckCircle2, Clock, PlayCircle, AlertCircle, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -13,7 +14,7 @@ export default function TrackOrderPage() {
 
   const { data: order, isLoading, isError, error } = useTrackOrder(
     { orderId: submittedId },
-    { query: { enabled: !!submittedId, retry: false } }
+    { query: { queryKey: getTrackOrderQueryKey({ orderId: submittedId }), enabled: !!submittedId, retry: false } }
   );
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -175,7 +176,7 @@ export default function TrackOrderPage() {
         )}
 
       </main>
-      <Footer />
+      <MercuryFooter />
     </div>
   );
 }

@@ -1,40 +1,123 @@
 import React from "react";
 import { Link } from "wouter";
 import { useAuth } from "@clerk/react";
-import { cn } from "@/lib/utils";
-import { LayoutDashboard, LogOut, Package, ArrowRight, ShieldAlert } from "lucide-react";
+import { useMercuryAudio } from "@/components/mercury-audio";
+import { ArrowUpRight, Sparkles } from "lucide-react";
 
 export function Navbar() {
   const { isSignedIn, isLoaded } = useAuth();
-  
+  const { playHover, playClick } = useMercuryAudio();
+
+  const handleScrollTo = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    playClick();
+    if (window.location.pathname === "/") {
+      e.preventDefault();
+      const element = document.getElementById(id);
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  };
+
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-background/80 backdrop-blur-md border-b border-white/5">
-      <div className="container mx-auto px-6 h-20 flex items-center justify-between">
-        <Link href="/" className="text-2xl font-display font-bold tracking-tighter flex items-center gap-2 group">
-          <div className="w-8 h-8 rounded bg-gradient-to-tr from-cyan-400 to-blue-600 flex items-center justify-center text-black">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-5 h-5 transition-transform group-hover:scale-110">
-              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" strokeLinecap="round" strokeLinejoin="round"/>
+    <header className="fixed top-6 left-0 right-0 z-50 px-4 md:px-8 pointer-events-none flex justify-center">
+      <div className="pointer-events-auto w-full max-w-6xl h-16 px-6 sm:px-8 rounded-full bg-black/75 border border-white/15 backdrop-blur-3xl shadow-[0_15px_50px_rgba(0,0,0,0.85)] flex items-center justify-between transition-all hover:border-cyan-400/40">
+        {/* Brand Logo */}
+        <Link href="/" onClick={playClick} onMouseEnter={playHover} className="text-xl md:text-2xl font-display font-extrabold tracking-tighter flex items-center gap-2.5 group">
+          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-cyan-400 via-sky-300 to-blue-600 flex items-center justify-center text-black shadow-[0_0_20px_rgba(0,240,255,0.6)] group-hover:scale-110 transition-transform">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-5 h-5">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
-          <span className="bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70">Mercury</span>
+          <span className="bg-clip-text text-transparent bg-gradient-to-r from-white via-cyan-100 to-white/90">
+            MERCURY
+          </span>
         </Link>
-        
-        <nav className="hidden md:flex items-center gap-8 text-sm font-medium">
-          <Link href="/#services" className="text-white/70 hover:text-white transition-colors">Services</Link>
-          <Link href="/#work" className="text-white/70 hover:text-white transition-colors">Our Work</Link>
-          <Link href="/track" className="text-white/70 hover:text-cyan-400 transition-colors">Track Order</Link>
+
+        {/* Desktop Navigation Links */}
+        <nav className="hidden xl:flex items-center gap-7 text-xs font-mono font-bold tracking-widest uppercase text-white/70">
+          <a
+            href="/#scroll-explosion"
+            onClick={(e) => handleScrollTo(e, "scroll-explosion")}
+            onMouseEnter={playHover}
+            className="hover:text-cyan-400 transition-colors cursor-pointer"
+          >
+            Disassembly
+          </a>
+          <a
+            href="/#services"
+            onClick={(e) => handleScrollTo(e, "services")}
+            onMouseEnter={playHover}
+            className="hover:text-cyan-400 transition-colors cursor-pointer"
+          >
+            Services (15)
+          </a>
+          <a
+            href="/#why"
+            onClick={(e) => handleScrollTo(e, "why")}
+            onMouseEnter={playHover}
+            className="hover:text-cyan-400 transition-colors cursor-pointer"
+          >
+            Why Mercury
+          </a>
+          <a
+            href="/#work"
+            onClick={(e) => handleScrollTo(e, "work")}
+            onMouseEnter={playHover}
+            className="hover:text-cyan-400 transition-colors cursor-pointer"
+          >
+            Portfolio
+          </a>
+          <a
+            href="/#process"
+            onClick={(e) => handleScrollTo(e, "process")}
+            onMouseEnter={playHover}
+            className="hover:text-cyan-400 transition-colors cursor-pointer"
+          >
+            Process
+          </a>
+          <a
+            href="/#contact"
+            onClick={(e) => handleScrollTo(e, "contact")}
+            onMouseEnter={playHover}
+            className="hover:text-cyan-400 transition-colors cursor-pointer"
+          >
+            Contact
+          </a>
         </nav>
 
-        <div className="flex items-center gap-4">
+        {/* Right CTA / Portal Buttons */}
+        <div className="flex items-center gap-3">
           {isLoaded && (
             isSignedIn ? (
-              <Link href="/dashboard" className="h-10 px-5 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white font-medium transition-colors gap-2">
-                Dashboard
+              <Link
+                href="/dashboard"
+                onClick={playClick}
+                onMouseEnter={playHover}
+                className="h-10 px-5 inline-flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-mono uppercase tracking-wider transition-colors gap-2 border border-white/15"
+              >
+                Client Portal
               </Link>
             ) : (
-              <Link href="/sign-in" className="h-10 px-5 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold shadow-[0_0_20px_rgba(0,240,255,0.3)] transition-all">
-                Client Login <ArrowRight className="w-4 h-4 ml-1" />
-              </Link>
+              <>
+                <Link
+                  href="/track"
+                  onClick={playClick}
+                  onMouseEnter={playHover}
+                  className="hidden sm:inline-flex text-xs font-mono uppercase tracking-widest text-white/60 hover:text-cyan-300 transition-colors px-3"
+                >
+                  Track ID
+                </Link>
+                <a
+                  href="/#booking"
+                  onClick={(e) => handleScrollTo(e, "booking")}
+                  onMouseEnter={playHover}
+                  className="h-10 px-6 inline-flex items-center justify-center rounded-full bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-black text-xs font-display font-extrabold tracking-wider uppercase shadow-[0_0_25px_rgba(0,240,255,0.6)] transition-all hover:scale-105 cursor-pointer gap-2 group"
+                >
+                  <span>Start Your Project</span>
+                  <Sparkles className="w-3.5 h-3.5 group-hover:rotate-12 transition-transform" />
+                </a>
+              </>
             )
           )}
         </div>

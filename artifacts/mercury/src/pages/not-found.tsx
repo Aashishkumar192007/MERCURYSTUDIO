@@ -1,7 +1,7 @@
 import React from "react";
 import { Link } from "wouter";
 import { Navbar } from "@/components/navbar";
-import { Footer } from "@/components/footer";
+import { MercuryFooter } from "@/components/mercury-footer";
 
 export default function NotFound() {
   return (
@@ -21,7 +21,7 @@ export default function NotFound() {
           </Link>
         </div>
       </main>
-      <Footer />
+      <MercuryFooter />
     </div>
   );
 }

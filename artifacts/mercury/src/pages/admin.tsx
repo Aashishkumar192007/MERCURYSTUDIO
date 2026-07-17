@@ -24,13 +24,13 @@ export default function AdminPage() {
   const { toast } = useToast();
 
   const { data: stats, isLoading: statsLoading } = useGetAdminStats({
-    query: { enabled: isAdmin }
+    query: { queryKey: getGetAdminStatsQueryKey(), enabled: isAdmin }
   });
 
   const { data: orders, isLoading: ordersLoading } = useAdminListOrders(
     // @ts-ignore - casting filter status
     { status: filterStatus as any },
-    { query: { enabled: isAdmin } }
+    { query: { queryKey: getAdminListOrdersQueryKey({ status: filterStatus as any }), enabled: isAdmin } }
   );
 
   const updateStatus = useUpdateOrderStatus({

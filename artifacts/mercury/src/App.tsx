@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
-import { ClerkProvider, SignIn, SignUp, Show, useClerk } from '@clerk/react';
-import { publishableKeyFromHost } from '@clerk/react/internal';
-import { shadcn } from '@clerk/themes'; 
-import { Switch, Route, useLocation, Router as WouterRouter } from 'wouter';
+import { ClerkProvider, SignIn, SignUp, useClerk } from "@clerk/react";
+import { publishableKeyFromHost } from "@clerk/react/internal";
+import { shadcn } from "@clerk/themes"; 
+import { Switch, Route, useLocation, Router as WouterRouter } from "wouter";
 import { QueryClientProvider, useQueryClient } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { Toaster } from "@/components/ui/toaster";
@@ -13,6 +13,10 @@ import LandingPage from "@/pages/landing";
 import TrackOrderPage from "@/pages/track";
 import DashboardPage from "@/pages/dashboard";
 import AdminPage from "@/pages/admin";
+
+import { LenisProvider } from "@/components/lenis-provider";
+import { MercuryAudioProvider } from "@/components/mercury-audio";
+import { MercuryCursor } from "@/components/mercury-cursor";
 
 const clerkPubKey = publishableKeyFromHost(
   window.location.hostname,
@@ -28,7 +32,7 @@ function stripBase(path: string): string {
 }
 
 if (!clerkPubKey) {
-  throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY in .env file');
+  throw new Error("Missing VITE_CLERK_PUBLISHABLE_KEY in .env file");
 }
 
 const clerkAppearance = {
@@ -174,9 +178,14 @@ function ClerkProviderWithRoutes() {
 
 function App() {
   return (
-    <WouterRouter base={basePath}>
-      <ClerkProviderWithRoutes />
-    </WouterRouter>
+    <LenisProvider>
+      <MercuryAudioProvider>
+        <MercuryCursor />
+        <WouterRouter base={basePath}>
+          <ClerkProviderWithRoutes />
+        </WouterRouter>
+      </MercuryAudioProvider>
+    </LenisProvider>
   );
 }
 
