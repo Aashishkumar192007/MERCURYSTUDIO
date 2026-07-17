@@ -29,6 +29,12 @@ import {
   X,
   AlertTriangle,
   RefreshCw,
+  Lock,
+  Unlock,
+  Terminal,
+  LogOut,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -138,12 +144,23 @@ const initialMockOrders: OrderItem[] = [
   },
 ];
 
+// Master ID / Pass Credentials
+const ADMIN_CREDENTIALS = {
+  ID: "mercury-admin",
+  PASS: "mercury2026",
+};
+
 export default function AdminPage() {
   const { user } = useUser();
-  const [devBypass, setDevBypass] = useState<boolean>(() => {
-    return localStorage.getItem("mercury_admin_bypass") === "true";
+  const [isIdPassAuthenticated, setIsIdPassAuthenticated] = useState<boolean>(() => {
+    return sessionStorage.getItem("mercury_idpass_auth") === "true";
   });
-  const isAdmin = user?.publicMetadata?.role === "admin" || devBypass;
+  const [adminIdInput, setAdminIdInput] = useState("");
+  const [adminPassInput, setAdminPassInput] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loginError, setLoginError] = useState("");
+
+  const isAdmin = user?.publicMetadata?.role === "admin" || isIdPassAuthenticated;
 
   const [filterStatus, setFilterStatus] = useState<string | undefined>(undefined);
   const [searchQuery, setSearchQuery] = useState("");
@@ -155,16 +172,16 @@ export default function AdminPage() {
 
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { playClick, playHover, playSuccess } = useMercuryAudio();
+  const { playClick, playHover, playSuccess, playExplode } = useMercuryAudio();
 
   const { data: stats, isLoading: statsLoading } = useGetAdminStats({
-    query: { queryKey: getGetAdminStatsQueryKey(), enabled: isAdmin && !devBypass },
+    query: { queryKey: getGetAdminStatsQueryKey(), enabled: isAdmin && !isIdPassAuthenticated },
   });
 
   const { data: apiOrders, isLoading: ordersLoading } = useAdminListOrders(
     // @ts-ignore
     { status: filterStatus as any },
-    { query: { queryKey: getAdminListOrdersQueryKey({ status: filterStatus as any }), enabled: isAdmin && !devBypass } }
+    { query: { queryKey: getAdminListOrdersQueryKey({ status: filterStatus as any }), enabled: isAdmin && !isIdPassAuthenticated } }
   );
 
   const updateStatusMutation = useUpdateOrderStatus({
@@ -186,54 +203,151 @@ export default function AdminPage() {
     localStorage.setItem("mercury_mock_orders", JSON.stringify(mockOrdersList));
   }, [mockOrdersList]);
 
-  const toggleDevBypass = () => {
+  const handleIdPassLogin = (e: React.FormEvent) => {
+    e.preventDefault();
     playClick();
-    const newVal = !devBypass;
-    setDevBypass(newVal);
-    localStorage.setItem("mercury_admin_bypass", String(newVal));
-    if (newVal) {
-      toast({ title: "Local Dev Admin Sandbox Activated [BYPASS ON]" });
+    setLoginError("");
+
+    if (
+      adminIdInput.trim() === ADMIN_CREDENTIALS.ID &&
+      adminPassInput.trim() === ADMIN_CREDENTIALS.PASS
+    ) {
+      playSuccess();
+      sessionStorage.setItem("mercury_idpass_auth", "true");
+      setIsIdPassAuthenticated(true);
+      toast({ title: "Terminal Clearance Verified • Welcome Director" });
     } else {
-      toast({ title: "Local Dev Admin Sandbox Deactivated" });
+      playExplode();
+      setLoginError("ACCESS DENIED: Invalid Clearance ID or Passcode.");
+      toast({ title: "Authentication Failed", description: "Invalid credentials submitted.", variant: "destructive" });
     }
+  };
+
+  const handleSignOutIdPass = () => {
+    playClick();
+    sessionStorage.removeItem("mercury_idpass_auth");
+    setIsIdPassAuthenticated(false);
+    toast({ title: "Terminal Locked • Session Terminated" });
   };
 
   if (!isAdmin) {
     return (
-      <div className="min-h-screen bg-[#050505] flex items-center justify-center p-6 relative overflow-hidden">
-        <div className="absolute top-1/3 left-1/3 w-[500px] h-[500px] bg-red-500/10 rounded-full blur-[140px] pointer-events-none" />
-        <div className="absolute bottom-1/3 right-1/3 w-[500px] h-[500px] bg-cyan-500/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="min-h-screen bg-[#050505] flex items-center justify-center p-4 sm:p-6 relative overflow-hidden selection:bg-cyan-400 selection:text-black">
+        {/* Background Ambient Lighting */}
+        <div className="absolute top-1/4 left-1/4 w-[600px] h-[600px] bg-cyan-500/12 rounded-full blur-[160px] pointer-events-none" />
+        <div className="absolute bottom-1/4 right-1/4 w-[600px] h-[600px] bg-blue-600/12 rounded-full blur-[160px] pointer-events-none" />
 
-        <div className="relative z-10 text-center p-10 bg-[#0a0a0f] border border-white/15 rounded-3xl max-w-lg shadow-[0_0_60px_rgba(0,0,0,0.9)] space-y-6">
-          <div className="w-20 h-20 rounded-3xl bg-red-500/10 border border-red-500/30 flex items-center justify-center mx-auto text-red-400">
-            <ShieldAlert className="w-10 h-10 animate-pulse" />
-          </div>
-
-          <div>
-            <div className="text-xs font-mono text-red-400 uppercase tracking-widest mb-2">
-              [ RESTRICTED MISSION CONTROL GATEKEEPER ]
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5 }}
+          className="relative z-10 w-full max-w-md p-8 sm:p-10 bg-[#0a0a0f] border-2 border-cyan-400/50 rounded-3xl shadow-[0_0_80px_rgba(0,240,255,0.25)] flex flex-col justify-between"
+        >
+          {/* Top Holographic Header */}
+          <div className="text-center space-y-4 mb-8">
+            <div className="w-16 h-16 rounded-2xl bg-cyan-500/10 border border-cyan-400/40 flex items-center justify-center mx-auto text-cyan-300 shadow-[0_0_30px_rgba(0,240,255,0.4)]">
+              <Lock className="w-8 h-8 animate-pulse" />
             </div>
-            <h1 className="text-3xl font-display font-extrabold text-white mb-3">
-              Admin Access Required
-            </h1>
-            <p className="text-sm text-white/60 font-sans leading-relaxed">
-              This terminal is strictly reserved for Mercury Lead Engineering Directors. Your Clerk user (`{user?.primaryEmailAddress?.emailAddress || "Guest"}`) does not currently have `role: "admin"` attached to its public metadata.
-            </p>
+
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-[10px] font-mono uppercase tracking-widest mb-2">
+                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
+                [ RESTRICTED LEVEL-5 TERMINAL ]
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-display font-extrabold text-white tracking-tight">
+                Agency HQ Authentication
+              </h1>
+              <p className="text-xs text-white/55 font-sans mt-1">
+                Enter authorized Administrator ID & Passcode to access live order telemetry and engineering directives.
+              </p>
+            </div>
           </div>
 
-          <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-center gap-4">
+          {/* Login Form */}
+          <form onSubmit={handleIdPassLogin} className="space-y-4">
+            <div>
+              <label className="text-[11px] font-mono text-cyan-400 uppercase tracking-wider block mb-2 flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5" /> Clearance ID *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Enter Admin ID (e.g. mercury-admin)"
+                value={adminIdInput}
+                onChange={(e) => {
+                  playHover();
+                  setAdminIdInput(e.target.value);
+                }}
+                className="w-full h-12 px-4 rounded-xl bg-black/70 border border-white/20 text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400/50 transition-all font-mono text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-mono text-cyan-400 uppercase tracking-wider block mb-2 flex items-center justify-between">
+                <span className="flex items-center gap-1.5"><KeyRound className="w-3.5 h-3.5" /> Master Passcode *</span>
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  placeholder="Enter Passcode (e.g. mercury2026)"
+                  value={adminPassInput}
+                  onChange={(e) => {
+                    playHover();
+                    setAdminPassInput(e.target.value);
+                  }}
+                  className="w-full h-12 pl-4 pr-12 rounded-xl bg-black/70 border border-white/20 text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none focus:ring-1 focus:ring-cyan-400/50 transition-all font-mono text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    setShowPassword(!showPassword);
+                  }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-2 text-white/40 hover:text-white transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            {/* Error Alert Box */}
+            <AnimatePresence>
+              {loginError && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="p-3.5 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-mono flex items-center gap-2.5"
+                >
+                  <ShieldAlert className="w-4 h-4 text-red-400 shrink-0" />
+                  <span>{loginError}</span>
+                </motion.div>
+              )}
+            </AnimatePresence>
+
             <button
-              onClick={toggleDevBypass}
-              onMouseEnter={playHover}
-              className="w-full sm:w-auto py-3.5 px-6 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-black font-display font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,240,255,0.4)] transition-all hover:scale-105"
+              type="submit"
+              className="w-full h-13 py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-600 hover:from-cyan-300 hover:to-blue-500 text-black font-display font-extrabold text-sm uppercase tracking-widest flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(0,240,255,0.6)] transition-all hover:scale-[1.02] mt-2"
             >
-              <KeyRound className="w-4 h-4" /> Activate Dev Sandbox Bypass
+              <Unlock className="w-4 h-4" /> Unlock Command HQ
             </button>
+          </form>
+
+          {/* Helper Credentials Box */}
+          <div className="mt-8 pt-6 border-t border-white/10 text-center">
+            <div className="text-[10px] font-mono text-white/40 uppercase tracking-widest mb-2">
+              [ AUTHORIZED CREDENTIALS GUIDE ]
+            </div>
+            <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10 text-xs font-mono text-cyan-300/90 space-y-1 select-all">
+              <div>ID: <span className="text-white font-bold">mercury-admin</span></div>
+              <div>PASS: <span className="text-white font-bold">mercury2026</span></div>
+            </div>
+            <div className="text-[10px] text-white/35 font-sans mt-2">
+              Enter these exact credentials above to verify ID PASS and enter the restricted HQ dashboard.
+            </div>
           </div>
-          <div className="text-[11px] font-mono text-white/40">
-            Click above to instantly unlock and test the volumetric admin dashboard locally without Clerk webhooks.
-          </div>
-        </div>
+        </motion.div>
       </div>
     );
   }
@@ -259,7 +373,7 @@ export default function AdminPage() {
 
   const handleStatusChange = (idOrOrderId: number | string, newStatus: "pending" | "in_progress" | "completed") => {
     playClick();
-    if (devBypass || (!apiOrders || apiOrders.length === 0)) {
+    if (isIdPassAuthenticated || (!apiOrders || apiOrders.length === 0)) {
       setMockOrdersList((prev) =>
         prev.map((item) => (item.id === idOrOrderId || item.orderId === idOrOrderId ? { ...item, status: newStatus } : item))
       );
@@ -288,7 +402,7 @@ export default function AdminPage() {
     <Sidebar>
       <div className="mb-8 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-[11px] font-mono uppercase tracking-widest mb-2">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-[11px] font-mono uppercase tracking-widest mb-2 shadow-[0_0_15px_rgba(0,240,255,0.3)]">
             <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping" />
             [ MERCURY HQ COMMAND TERMINAL • ONLY ADMIN ]
           </div>
@@ -300,14 +414,15 @@ export default function AdminPage() {
           </p>
         </div>
 
-        {/* Local Dev Sandbox Badge */}
-        <div className="flex items-center gap-3">
-          {devBypass && (
+        {/* Security & Telemetry Bar */}
+        <div className="flex flex-wrap items-center gap-3">
+          {isIdPassAuthenticated && (
             <button
-              onClick={toggleDevBypass}
-              className="px-3.5 py-2 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-300 text-xs font-mono uppercase tracking-wider flex items-center gap-2 hover:bg-amber-500/25 transition-colors"
+              onClick={handleSignOutIdPass}
+              onMouseEnter={playHover}
+              className="px-4 py-2 rounded-xl bg-red-500/15 border border-red-500/40 text-red-300 hover:bg-red-500/25 text-xs font-mono uppercase tracking-wider flex items-center gap-2 transition-all shadow-[0_0_15px_rgba(239,68,68,0.2)]"
             >
-              <AlertTriangle className="w-4 h-4 text-amber-400" /> Dev Bypass Active (Click to Exit)
+              <LogOut className="w-3.5 h-3.5 text-red-400" /> Lock Terminal (Sign Out)
             </button>
           )}
           <div className="px-4 py-2 rounded-xl bg-[#111116] border border-white/10 text-xs font-mono text-white/60 flex items-center gap-2">
