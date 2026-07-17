@@ -749,7 +749,7 @@ export default function TrackOrderPage() {
 
               <div className="flex items-center gap-3 w-full sm:w-auto shrink-0">
                 <a
-                  href="mailto:director@mercury.agency?subject=Priority%20Inquiry:%20Order%20%23MRC-8924-X"
+                  href="mailto:mercuryepbuisness@gmail.com?subject=Priority%20Inquiry:%20Order%20Tracking"
                   className="w-full sm:w-auto py-3.5 px-6 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-black font-display font-extrabold text-xs uppercase tracking-wider flex items-center justify-center gap-2 shadow-[0_0_25px_rgba(0,240,255,0.4)] transition-all"
                 >
                   <MessageSquare className="w-4 h-4" /> Priority Direct Mail

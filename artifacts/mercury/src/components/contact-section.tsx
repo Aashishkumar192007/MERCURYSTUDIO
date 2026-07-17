@@ -166,20 +166,20 @@ export function ContactSection() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
               <MagneticContactCard
                 label="Email Inquiries"
-                value="orbit@mercury.agency"
-                href="mailto:orbit@mercury.agency"
+                value="mercuryepbuisness@gmail.com"
+                href="mailto:mercuryepbuisness@gmail.com"
                 icon={<Mail className="w-6 h-6" />}
               />
               <MagneticContactCard
                 label="Instagram Showcase"
-                value="@mercury.studio"
-                href="https://instagram.com"
+                value="@mercuryepb"
+                href="https://instagram.com/mercuryepb"
                 icon={<Instagram className="w-6 h-6" />}
               />
               <MagneticContactCard
                 label="WhatsApp Direct"
-                value="+1 (800) MERCURY"
-                href="https://whatsapp.com"
+                value="+91 6264898584"
+                href="https://wa.me/916264898584"
                 icon={<MessageCircle className="w-6 h-6" />}
               />
               <MagneticContactCard
