@@ -170,6 +170,49 @@ export default function AdminPage() {
     return saved ? JSON.parse(saved) : initialMockOrders;
   });
 
+  // Quick Order Import / Injection State (useful across multi-origin ports or manual testing)
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importIdInput, setImportIdInput] = useState("");
+  const [importNameInput, setImportNameInput] = useState("");
+
+  const handleInjectOrder = (e: React.FormEvent) => {
+    e.preventDefault();
+    playClick();
+    const id = importIdInput.trim() || `#MRC-${Math.floor(1000 + Math.random() * 9000)}-X`;
+    const name = importNameInput.trim() || "Client Orbit";
+    const numId = Math.floor(1000 + Math.random() * 9000);
+
+    const newOrder: OrderItem = {
+      id: numId,
+      orderId: id.startsWith("#") ? id : `#${id}`,
+      customerName: name,
+      email: `${name.toLowerCase().replace(/\s+/g, ".")}@client.io`,
+      websiteType: "Custom 3D & Shaders Ecosystem",
+      status: "pending",
+      budget: 350000,
+      currency: "INR",
+      timeline: "Priority Sprint",
+      features: ["R3F Shaders", "Interactive Configurator", "Global CDN"],
+      notes: "Manually injected / imported order from multi-origin telemetry verification.",
+      adminNotes: "Order successfully imported and synchronized to local Command HQ.",
+      createdAt: new Date().toISOString(),
+    };
+
+    setMockOrdersList((prev) => {
+      const updated = [newOrder, ...prev.filter((o) => o.orderId !== newOrder.orderId)];
+      try {
+        localStorage.setItem("mercury_mock_orders", JSON.stringify(updated));
+      } catch (err) {}
+      return updated;
+    });
+
+    setImportIdInput("");
+    setImportNameInput("");
+    setShowImportModal(false);
+    playSuccess();
+    toast({ title: `Order ${newOrder.orderId} injected into Telemetry HQ` });
+  };
+
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { playClick, playHover, playSuccess, playExplode } = useMercuryAudio();
@@ -443,6 +486,16 @@ export default function AdminPage() {
 
         {/* Security & Telemetry Bar */}
         <div className="flex flex-wrap items-center gap-3">
+          <button
+            onClick={() => {
+              playClick();
+              setShowImportModal(true);
+            }}
+            onMouseEnter={playHover}
+            className="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-300 text-xs font-mono uppercase tracking-wider flex items-center gap-2 transition-all shadow-[0_0_20px_rgba(0,240,255,0.3)] font-bold"
+          >
+            + Inject Order (Multi-Port Sync)
+          </button>
           {isIdPassAuthenticated && (
             <button
               onClick={handleSignOutIdPass}
@@ -779,6 +832,90 @@ export default function AdminPage() {
                   Close Inspector
                 </button>
               </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Quick Order Injection Modal for Multi-Port/Multi-Tab Testing */}
+      <AnimatePresence>
+        {showImportModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowImportModal(false)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 15 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 15 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md bg-[#0a0a0f] border-2 border-cyan-400/50 rounded-3xl p-6 sm:p-8 shadow-[0_0_80px_rgba(0,240,255,0.25)] relative"
+            >
+              <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-5">
+                <div>
+                  <h3 className="text-xl font-display font-extrabold text-white">
+                    Inject / Import Order
+                  </h3>
+                  <p className="text-xs text-white/50 font-sans mt-0.5">
+                    Sync any Order Code created across separate ports (e.g. 1200 vs 1100).
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowImportModal(false)}
+                  className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-white/60"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleInjectOrder} className="space-y-4">
+                <div>
+                  <label className="text-xs font-mono text-cyan-400 uppercase tracking-wider block mb-2">
+                    Order Code / ID *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. #MRC-8370-X"
+                    value={importIdInput}
+                    onChange={(e) => setImportIdInput(e.target.value)}
+                    className="w-full h-12 px-4 rounded-xl bg-black/70 border border-white/20 text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none font-mono text-base font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-mono text-cyan-400 uppercase tracking-wider block mb-2">
+                    Client Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. aashish"
+                    value={importNameInput}
+                    onChange={(e) => setImportNameInput(e.target.value)}
+                    className="w-full h-12 px-4 rounded-xl bg-black/70 border border-white/20 text-white placeholder-white/30 focus:border-cyan-400 focus:outline-none font-sans text-base font-medium"
+                  />
+                </div>
+
+                <div className="pt-3 flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowImportModal(false)}
+                    className="flex-1 h-12 rounded-xl bg-white/10 hover:bg-white/20 text-white font-mono text-xs uppercase"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="flex-1 h-12 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-black font-display font-extrabold text-xs uppercase shadow-[0_0_20px_rgba(0,240,255,0.4)]"
+                  >
+                    Inject into HQ
+                  </button>
+                </div>
+              </form>
             </motion.div>
           </motion.div>
         )}
