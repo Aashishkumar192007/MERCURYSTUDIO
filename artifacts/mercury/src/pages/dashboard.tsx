@@ -26,7 +26,7 @@ export default function DashboardPage() {
           <p className="text-white/50">Manage and track your active builds.</p>
         </div>
         <a 
-          href="https://forms.gle/placeholder" 
+          href="https://docs.google.com/forms/d/e/1FAIpQLSdQuWpoS0-7IfK3IbZvbAF0ZG9I0hVT6sVawVrGOzBgmLdQfw/viewform?usp=publish-editor" 
           target="_blank" 
           rel="noreferrer"
           className="h-10 px-5 inline-flex items-center justify-center rounded-lg bg-white text-black hover:bg-gray-200 font-semibold transition-all shrink-0"
@@ -49,7 +49,7 @@ export default function DashboardPage() {
           <h2 className="text-xl font-semibold text-white mb-2">No Active Projects</h2>
           <p className="text-white/50 mb-8 max-w-sm">You haven't submitted any project briefs yet. Ready to start building?</p>
           <a 
-            href="https://forms.gle/placeholder" 
+            href="https://docs.google.com/forms/d/e/1FAIpQLSdQuWpoS0-7IfK3IbZvbAF0ZG9I0hVT6sVawVrGOzBgmLdQfw/viewform?usp=publish-editor" 
             target="_blank" 
             rel="noreferrer"
             className="h-12 px-6 inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold transition-all shadow-[0_0_20px_rgba(0,240,255,0.2)]"

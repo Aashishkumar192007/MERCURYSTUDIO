@@ -6,7 +6,9 @@ import { useLocation } from "wouter";
 
 export function BookingWizardSection({ preselectedService }: { preselectedService?: string }) {
   const [googleFormUrl, setGoogleFormUrl] = useState<string>(() => {
-    return localStorage.getItem("mercury_google_form_url") || "https://forms.gle/placeholder";
+    const saved = typeof window !== "undefined" ? localStorage.getItem("mercury_google_form_url") : null;
+    if (saved && saved !== "https://forms.gle/placeholder" && saved.includes("http")) return saved;
+    return "https://docs.google.com/forms/d/e/1FAIpQLSdQuWpoS0-7IfK3IbZvbAF0ZG9I0hVT6sVawVrGOzBgmLdQfw/viewform?usp=publish-editor";
   });
   const [customUrlInput, setCustomUrlInput] = useState("");
   const [showConfigUrl, setShowConfigUrl] = useState(false);
@@ -19,7 +21,8 @@ export function BookingWizardSection({ preselectedService }: { preselectedServic
 
   const handleOpenGoogleForm = () => {
     playExplode();
-    window.open(googleFormUrl, "_blank", "noopener,noreferrer");
+    const targetUrl = googleFormUrl && googleFormUrl !== "https://forms.gle/placeholder" ? googleFormUrl : "https://docs.google.com/forms/d/e/1FAIpQLSdQuWpoS0-7IfK3IbZvbAF0ZG9I0hVT6sVawVrGOzBgmLdQfw/viewform?usp=publish-editor";
+    window.open(targetUrl, "_blank", "noopener,noreferrer");
   };
 
   const handleSaveUrl = (e: React.FormEvent) => {

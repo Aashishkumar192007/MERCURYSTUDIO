@@ -27,7 +27,7 @@ export function Footer() {
           <ul className="space-y-3 text-sm text-white/50">
             <li><Link href="/#services" className="hover:text-cyan-400 transition-colors">Services</Link></li>
             <li><Link href="/#work" className="hover:text-cyan-400 transition-colors">Portfolio</Link></li>
-            <li><a href="https://forms.gle/placeholder" target="_blank" rel="noreferrer" className="hover:text-cyan-400 transition-colors">Start a Project</a></li>
+            <li><a href="https://docs.google.com/forms/d/e/1FAIpQLSdQuWpoS0-7IfK3IbZvbAF0ZG9I0hVT6sVawVrGOzBgmLdQfw/viewform?usp=publish-editor" target="_blank" rel="noreferrer" className="hover:text-cyan-400 transition-colors">Start a Project</a></li>
           </ul>
         </div>
 
