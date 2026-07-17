@@ -125,8 +125,37 @@ export function BookingWizardSection({ preselectedService }: { preselectedServic
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     playExplode();
-    const randomId = `#MRC-${Math.floor(1000 + Math.random() * 9000)}-X`;
+    const numId = Math.floor(1000 + Math.random() * 9000);
+    const randomId = `#MRC-${numId}-X`;
     setOrderId(randomId);
+
+    // Save newly created order into local storage so both Admin (/admin) and Client (/track) can track it immediately
+    const newOrder = {
+      id: numId,
+      orderId: randomId,
+      customerName: formData.name || "Alexander Vance",
+      email: formData.email || "alexander@vance.io",
+      websiteType: formData.businessType || "Custom 3D Stack",
+      status: "pending" as const,
+      budget: formData.budget,
+      currency: formData.currency,
+      timeline: formData.timeline,
+      features: formData.features,
+      notes: formData.notes || "Priority brief submitted via Configurator.",
+      adminNotes: "Director kickoff initiated. Our R3F engineering squad is configuring your volumetric sandbox.",
+      createdAt: new Date().toISOString(),
+    };
+
+    try {
+      const stored = localStorage.getItem("mercury_mock_orders");
+      const list = stored ? JSON.parse(stored) : [];
+      localStorage.setItem("mercury_mock_orders", JSON.stringify([newOrder, ...list]));
+      sessionStorage.setItem("mercury_prefill_code", randomId);
+      sessionStorage.setItem("mercury_prefill_name", newOrder.customerName);
+    } catch (err) {
+      // ignore storage errors
+    }
+
     setTimeout(() => {
       setIsSubmitted(true);
       playSuccess();
@@ -214,11 +243,11 @@ export function BookingWizardSection({ preselectedService }: { preselectedServic
 
               <div className="flex flex-col sm:flex-row justify-center gap-4">
                 <a
-                  href="/track"
+                  href={`/track?code=${encodeURIComponent(orderId)}&name=${encodeURIComponent(formData.name || "Alexander Vance")}`}
                   onClick={playClick}
                   className="py-4 px-8 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 text-black font-display font-bold text-sm uppercase tracking-wider shadow-[0_0_30px_rgba(0,240,255,0.5)] transition-all hover:scale-105"
                 >
-                  Track Order #{orderId}
+                  Track Order {orderId}
                 </a>
                 <button
                   onClick={() => {

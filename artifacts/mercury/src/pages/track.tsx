@@ -99,13 +99,54 @@ const fallbackOrders: OrderItem[] = [
 ];
 
 export default function TrackOrderPage() {
-  // Login State
-  const [inputCode, setInputCode] = useState("");
-  const [inputName, setInputName] = useState("");
+  // Login & Prefill State
+  const [inputCode, setInputCode] = useState(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const codeParam = params.get("code");
+      if (codeParam) return codeParam;
+      const prefill = sessionStorage.getItem("mercury_prefill_code");
+      if (prefill) return prefill;
+    }
+    return "";
+  });
+
+  const [inputName, setInputName] = useState(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const nameParam = params.get("name");
+      if (nameParam) return nameParam;
+      const prefillName = sessionStorage.getItem("mercury_prefill_name");
+      if (prefillName) return prefillName;
+    }
+    return "";
+  });
+
   const [loginError, setLoginError] = useState("");
   const [clientOrder, setClientOrder] = useState<OrderItem | null>(() => {
-    const saved = sessionStorage.getItem("mercury_active_client_order");
-    return saved ? JSON.parse(saved) : null;
+    if (typeof window !== "undefined") {
+      const saved = sessionStorage.getItem("mercury_active_client_order");
+      if (saved) return JSON.parse(saved);
+
+      // If came directly from booking confirmation (URL query or prefill), auto-unlock their order
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get("code") || sessionStorage.getItem("mercury_prefill_code");
+      if (code) {
+        const stored = localStorage.getItem("mercury_mock_orders");
+        const list: OrderItem[] = stored ? JSON.parse(stored) : fallbackOrders;
+        const matched = list.find(
+          (o) =>
+            o.orderId?.toLowerCase() === code.toLowerCase() ||
+            `#mrc-${o.id}` === code.toLowerCase() ||
+            String(o.id) === code
+        );
+        if (matched) {
+          sessionStorage.setItem("mercury_active_client_order", JSON.stringify(matched));
+          return matched;
+        }
+      }
+    }
+    return null;
   });
 
   const { toast } = useToast();
