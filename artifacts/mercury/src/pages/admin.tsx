@@ -175,6 +175,18 @@ export default function AdminPage() {
   const [importIdInput, setImportIdInput] = useState("");
   const [importNameInput, setImportNameInput] = useState("");
 
+  // Full Client ID Pass Creation State (From Google Form review)
+  const [showAddOrderModal, setShowAddOrderModal] = useState(false);
+  const [formOrderId, setFormOrderId] = useState(() => `#MRC-${Math.floor(1000 + Math.random() * 9000)}-X`);
+  const [formCustomerName, setFormCustomerName] = useState("");
+  const [formEmail, setFormEmail] = useState("");
+  const [formWebsiteType, setFormWebsiteType] = useState("Luxury Brand & 3D Configurator");
+  const [formStatus, setFormStatus] = useState<"pending" | "in_progress" | "completed">("pending");
+  const [formBudget, setFormBudget] = useState("350000");
+  const [formTimeline, setFormTimeline] = useState("2 Weeks Priority Sprint");
+  const [formNotes, setFormNotes] = useState("");
+  const [formAdminNotes, setFormAdminNotes] = useState("Client ID Pass assigned after verifying Google Form submission.");
+
   const handleInjectOrder = (e: React.FormEvent) => {
     e.preventDefault();
     playClick();
@@ -211,6 +223,50 @@ export default function AdminPage() {
     setShowImportModal(false);
     playSuccess();
     toast({ title: `Order ${newOrder.orderId} injected into Telemetry HQ` });
+  };
+
+  const handleCreateIdPassOrder = (e: React.FormEvent) => {
+    e.preventDefault();
+    playClick();
+    if (!formCustomerName.trim()) return;
+
+    const numId = Math.floor(1000 + Math.random() * 9000);
+    const orderCode = formOrderId.trim().startsWith("#") ? formOrderId.trim() : `#${formOrderId.trim()}`;
+
+    const newOrder: OrderItem = {
+      id: numId,
+      orderId: orderCode,
+      customerName: formCustomerName.trim(),
+      email: formEmail.trim() || `${formCustomerName.trim().toLowerCase().replace(/\s+/g, ".")}@client.io`,
+      websiteType: formWebsiteType.trim() || "Custom Three.js Ecosystem",
+      status: formStatus,
+      budget: Number(formBudget) || 350000,
+      currency: "INR",
+      timeline: formTimeline.trim() || "Priority Sprint",
+      features: ["Client ID Pass Assigned", "Google Form Verified", "120 FPS Orbit"],
+      notes: formNotes.trim() || "Client project brief submitted via Google Form.",
+      adminNotes: formAdminNotes.trim() || "ID Pass clearance issued. Synchronized across global queue.",
+      createdAt: new Date().toISOString(),
+    };
+
+    setMockOrdersList((prev) => {
+      const updated = [newOrder, ...prev.filter((o) => o.orderId !== newOrder.orderId && o.id !== newOrder.id)];
+      try {
+        localStorage.setItem("mercury_mock_orders", JSON.stringify(updated));
+      } catch (err) {}
+      return updated;
+    });
+
+    setShowAddOrderModal(false);
+    setFormCustomerName("");
+    setFormEmail("");
+    setFormNotes("");
+    setFormOrderId(`#MRC-${Math.floor(1000 + Math.random() * 9000)}-X`);
+    playExplode();
+    toast({
+      title: `ID Pass Created: ${orderCode}`,
+      description: `Client ${newOrder.customerName} can now log into /client-login with this ID Code!`,
+    });
   };
 
   const queryClient = useQueryClient();
@@ -489,12 +545,23 @@ export default function AdminPage() {
           <button
             onClick={() => {
               playClick();
+              setShowAddOrderModal(true);
+            }}
+            onMouseEnter={playHover}
+            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-500 text-black text-xs font-display font-extrabold uppercase tracking-wider flex items-center gap-2 transition-all shadow-[0_0_25px_rgba(0,240,255,0.6)] hover:scale-105 cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4 animate-spin" />
+            <span>+ Create Client ID Pass (From Google Form)</span>
+          </button>
+          <button
+            onClick={() => {
+              playClick();
               setShowImportModal(true);
             }}
             onMouseEnter={playHover}
-            className="px-4 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/50 text-cyan-300 text-xs font-mono uppercase tracking-wider flex items-center gap-2 transition-all shadow-[0_0_20px_rgba(0,240,255,0.3)] font-bold"
+            className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white/80 text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 transition-all"
           >
-            + Inject Order (Multi-Port Sync)
+            <span>+ Quick Inject</span>
           </button>
           {isIdPassAuthenticated && (
             <button
@@ -648,9 +715,25 @@ export default function AdminPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 font-mono text-xs text-white/60">{order.timeline || "2 Weeks"}</td>
-                    <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
+                    <td className="px-6 py-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        onClick={() => {
+                          const code = order.orderId || `#MRC-${order.id}`;
+                          const loginUrl = `${window.location.origin}/client-login?code=${encodeURIComponent(code)}&name=${encodeURIComponent(order.customerName || "Client")}`;
+                          navigator.clipboard.writeText(loginUrl);
+                          playSuccess();
+                          toast({
+                            title: `ID Pass Login URL Copied: ${code}`,
+                            description: `Direct unlock link copied to clipboard. Send this to ${order.customerName}!`,
+                          });
+                        }}
+                        className="px-2.5 py-1.5 mr-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-400 text-cyan-300 hover:text-black font-mono text-[11px] uppercase tracking-wider transition-all border border-cyan-400/40 inline-flex items-center gap-1 shadow-sm"
+                        title="Copy Client Dashboard Direct Access Link"
+                      >
+                        <span>🔗 Copy ID Link</span>
+                      </button>
                       <DropdownMenu>
-                        <DropdownMenuTrigger className="p-2.5 hover:bg-white/10 rounded-xl transition-colors outline-none text-white/70 hover:text-white">
+                        <DropdownMenuTrigger className="p-2.5 hover:bg-white/10 rounded-xl transition-colors outline-none text-white/70 hover:text-white inline-flex align-middle">
                           <MoreHorizontal className="w-5 h-5" />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48 bg-[#111116] border-white/15 text-white p-2 rounded-2xl shadow-2xl">
@@ -913,6 +996,201 @@ export default function AdminPage() {
                     className="flex-1 h-12 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-black font-display font-extrabold text-xs uppercase shadow-[0_0_20px_rgba(0,240,255,0.4)]"
                   >
                     Inject into HQ
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {/* Full Create Client ID Pass Modal (After checking Google Form) */}
+      <AnimatePresence>
+        {showAddOrderModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setShowAddOrderModal(false)}
+            className="fixed inset-0 z-[60] bg-black/85 backdrop-blur-xl flex items-center justify-center p-4 overflow-y-auto"
+          >
+            <motion.div
+              initial={{ scale: 0.95, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.95, y: 20 }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-2xl bg-[#0a0a0f] border-2 border-cyan-400/60 rounded-3xl p-6 sm:p-10 shadow-[0_0_100px_rgba(0,240,255,0.3)] relative my-8 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between pb-5 border-b border-white/10 mb-6">
+                <div>
+                  <div className="inline-flex items-center gap-2 text-[10px] font-mono text-cyan-400 uppercase tracking-widest mb-1 bg-cyan-500/10 px-2.5 py-1 rounded-full border border-cyan-400/30">
+                    <Sparkles className="w-3 h-3 animate-spin" />
+                    <span>[ GOOGLE FORM INTAKE REVIEW & ID PASS ASSIGNMENT ]</span>
+                  </div>
+                  <h3 className="text-2xl font-display font-extrabold text-white">
+                    Create Client ID Pass & Order Orbit
+                  </h3>
+                  <p className="text-xs text-white/50 font-sans mt-0.5">
+                    Assigned credentials allow client to instantly log into /client-login and monitor live engineering updates.
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowAddOrderModal(false)}
+                  className="p-2.5 rounded-2xl bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-colors shrink-0"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateIdPassOrder} className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-mono text-cyan-400 uppercase tracking-wider block mb-2">
+                      Assigned Order Code / ID Pass *
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        required
+                        value={formOrderId}
+                        onChange={(e) => setFormOrderId(e.target.value)}
+                        className="flex-1 h-12 px-4 rounded-xl bg-black/70 border border-white/20 text-cyan-300 font-mono text-sm font-bold focus:border-cyan-400 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setFormOrderId(`#MRC-${Math.floor(1000 + Math.random() * 9000)}-X`)}
+                        className="px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-mono text-xs border border-white/10"
+                        title="Generate Random Code"
+                      >
+                        🎲
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-mono text-cyan-400 uppercase tracking-wider block mb-2">
+                      Registered Client Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Alexander Vance"
+                      value={formCustomerName}
+                      onChange={(e) => setFormCustomerName(e.target.value)}
+                      className="w-full h-12 px-4 rounded-xl bg-black/70 border border-white/20 text-white placeholder-white/30 font-sans text-sm font-bold focus:border-cyan-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-xs font-mono text-white/60 uppercase tracking-wider block mb-2">
+                      Client Email / Login Pass
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. alexander@vance.io"
+                      value={formEmail}
+                      onChange={(e) => setFormEmail(e.target.value)}
+                      className="w-full h-12 px-4 rounded-xl bg-black/70 border border-white/20 text-white placeholder-white/30 font-mono text-xs focus:border-cyan-400 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-mono text-white/60 uppercase tracking-wider block mb-2">
+                      Project Stack & Architecture
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Luxury Brand & 3D Configurator"
+                      value={formWebsiteType}
+                      onChange={(e) => setFormWebsiteType(e.target.value)}
+                      className="w-full h-12 px-4 rounded-xl bg-black/70 border border-white/20 text-white placeholder-white/30 font-sans text-xs focus:border-cyan-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-xs font-mono text-white/60 uppercase tracking-wider block mb-2">
+                      Initial Sprint Status
+                    </label>
+                    <select
+                      value={formStatus}
+                      onChange={(e: any) => setFormStatus(e.target.value)}
+                      className="w-full h-12 px-4 rounded-xl bg-black/70 border border-white/20 text-white font-mono text-xs focus:border-cyan-400 focus:outline-none uppercase font-bold"
+                    >
+                      <option value="pending">Pending Review</option>
+                      <option value="in_progress">In Progress</option>
+                      <option value="completed">Completed & Deployed</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-mono text-white/60 uppercase tracking-wider block mb-2">
+                      Investment Budget (₹)
+                    </label>
+                    <input
+                      type="number"
+                      value={formBudget}
+                      onChange={(e) => setFormBudget(e.target.value)}
+                      className="w-full h-12 px-4 rounded-xl bg-black/70 border border-white/20 text-emerald-400 font-mono text-sm font-bold focus:border-cyan-400 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-xs font-mono text-white/60 uppercase tracking-wider block mb-2">
+                      Target Timeline
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. 2 Weeks Priority Sprint"
+                      value={formTimeline}
+                      onChange={(e) => setFormTimeline(e.target.value)}
+                      className="w-full h-12 px-4 rounded-xl bg-black/70 border border-white/20 text-white font-mono text-xs focus:border-cyan-400 focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-xs font-mono text-cyan-400 uppercase tracking-wider block mb-2">
+                    Client Brief / Requirements (From Google Form)
+                  </label>
+                  <textarea
+                    rows={3}
+                    placeholder="Paste the key features or notes from their Google Form submission..."
+                    value={formNotes}
+                    onChange={(e) => setFormNotes(e.target.value)}
+                    className="w-full p-4 rounded-xl bg-black/70 border border-white/20 text-white text-xs font-sans focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-xs font-mono text-white/60 uppercase tracking-wider block mb-2">
+                    Internal Director Kickoff Notes (Admin Only)
+                  </label>
+                  <textarea
+                    rows={2}
+                    placeholder="e.g. Kickoff call verified. Assigned to Lead R3F Squad."
+                    value={formAdminNotes}
+                    onChange={(e) => setFormAdminNotes(e.target.value)}
+                    className="w-full p-4 rounded-xl bg-black/70 border border-white/20 text-white/80 text-xs font-mono focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+
+                <div className="pt-4 flex flex-col sm:flex-row gap-3 border-t border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => setShowAddOrderModal(false)}
+                    className="sm:w-1/3 h-14 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-mono text-xs uppercase font-bold transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="sm:w-2/3 h-14 rounded-2xl bg-gradient-to-r from-cyan-400 via-sky-300 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-black font-display font-extrabold text-sm uppercase tracking-wider shadow-[0_0_30px_rgba(0,240,255,0.6)] flex items-center justify-center gap-2"
+                  >
+                    <Sparkles className="w-5 h-5" />
+                    <span>Create ID Pass & Push to Queue</span>
                   </button>
                 </div>
               </form>
