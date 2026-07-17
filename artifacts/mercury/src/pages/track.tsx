@@ -50,83 +50,20 @@ interface OrderItem {
   createdAt: string;
 }
 
-const fallbackOrders: OrderItem[] = [
-  {
-    id: 101,
-    orderId: "#MRC-8924-X",
-    customerName: "Alexander Vance",
-    email: "alexander@vance.io",
-    websiteType: "Luxury Brand & 3D Configurator",
-    status: "in_progress",
-    budget: 250000,
-    currency: "INR",
-    timeline: "2 Weeks",
-    features: ["Payments", "Interactive Booking", "R3F Shaders"],
-    notes: "We need an Apple-keynote style 3D watch showcase with real-time tourbillon rotation and sub-100ms checkout.",
-    adminNotes: "Assigned to Lead R3F Squad. Shader optimization phase complete. Currently testing mobile OLED framerates.",
-    createdAt: new Date(Date.now() - 3600000 * 48).toISOString(),
-  },
-  {
-    id: 102,
-    orderId: "#MRC-7712-A",
-    customerName: "Elena Rostova",
-    email: "elena@neurallabs.ai",
-    websiteType: "AI Volumetric Dashboard",
-    status: "pending",
-    budget: 450000,
-    currency: "INR",
-    timeline: "ASAP Priority Sprint",
-    features: ["AI Integration", "Real-Time WebSocket", "Cyberpunk HUD"],
-    notes: "Need a high-density neural telemetry dashboard connecting directly to our multi-billion parameter LLM cluster.",
-    adminNotes: "Pending kickoff verification call scheduled for Tuesday.",
-    createdAt: new Date(Date.now() - 3600000 * 12).toISOString(),
-  },
-  {
-    id: 103,
-    orderId: "#MRC-9401-B",
-    customerName: "Marcus Thorne",
-    email: "marcus@apex-dubai.ae",
-    websiteType: "Real Estate & 3D Walkthrough",
-    status: "completed",
-    budget: 500000,
-    currency: "INR",
-    timeline: "1 Month",
-    features: ["3D Walkthrough", "Virtual Tours", "Stripe Plus"],
-    notes: "Volumetric floor plans for luxury Dubai penthouse suite development.",
-    adminNotes: "Project successfully deployed to Vercel Edge. Client signed off with 100/100 Lighthouse score.",
-    createdAt: new Date(Date.now() - 3600000 * 180).toISOString(),
-  },
-  {
-    id: 104,
-    orderId: "#MRC-3310-C",
-    customerName: "Sophia K.",
-    email: "sophia@omakase.jp",
-    websiteType: "Restaurant & Sensory Menu",
-    status: "in_progress",
-    budget: 150000,
-    currency: "INR",
-    timeline: "2 Weeks",
-    features: ["Table Reservation", "Interactive Menu", "Resend API"],
-    notes: "Wabi-sabi minimalist dining portal with subtle water ripple shaders.",
-    adminNotes: "Ripple shader compiled. Connecting Resend email booking confirmation hook.",
-    createdAt: new Date(Date.now() - 3600000 * 72).toISOString(),
-  },
-  {
-    id: 105,
-    orderId: "#MRC-5509-D",
-    customerName: "David Sterling",
-    email: "sterling@horizon.vc",
-    websiteType: "Portfolio & VC Showcase",
-    status: "pending",
-    budget: 200000,
-    currency: "INR",
-    timeline: "1 Week",
-    features: ["Awwwards Grade", "Minimalist Editorial"],
-    notes: "Monochrome brutalist typography layout with high speed physics scrolling.",
-    adminNotes: "Kickoff scheduled. Typography tokens imported.",
-    createdAt: new Date(Date.now() - 3600000 * 30).toISOString(),
-  },
-];
+const DUMMY_CUSTOMER_NAMES = new Set([
+  "Alexander Vance",
+  "Elena Rostova",
+  "Marcus Thorne",
+  "Sophia K.",
+  "David Sterling",
+]);
+
+const cleanOrders = (list: any[]): OrderItem[] => {
+  if (!Array.isArray(list)) return [];
+  return list.filter((o) => o && !DUMMY_CUSTOMER_NAMES.has(o.customerName));
+};
+
+const fallbackOrders: OrderItem[] = [];
 
 export default function TrackOrderPage() {
   // Login & Prefill State
@@ -209,7 +146,14 @@ export default function TrackOrderPage() {
   const [allQueueOrders, setAllQueueOrders] = useState<OrderItem[]>(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem("mercury_mock_orders");
-      return stored ? JSON.parse(stored) : fallbackOrders;
+      const parsed = stored ? JSON.parse(stored) : fallbackOrders;
+      const cleaned = cleanOrders(parsed);
+      if (stored && cleaned.length !== parsed?.length) {
+        try {
+          localStorage.setItem("mercury_mock_orders", JSON.stringify(cleaned));
+        } catch (e) {}
+      }
+      return cleaned;
     }
     return fallbackOrders;
   });
@@ -229,8 +173,12 @@ export default function TrackOrderPage() {
       const stored = localStorage.getItem("mercury_mock_orders");
       const list: OrderItem[] = stored ? JSON.parse(stored) : fallbackOrders;
       if (Array.isArray(list)) {
+        const cleaned = cleanOrders(list);
+        if (cleaned.length !== list.length) {
+          localStorage.setItem("mercury_mock_orders", JSON.stringify(cleaned));
+        }
         setAllQueueOrders((prev) => {
-          if (JSON.stringify(prev) !== JSON.stringify(list)) return list;
+          if (JSON.stringify(prev) !== JSON.stringify(cleaned)) return cleaned;
           return prev;
         });
 
@@ -482,25 +430,6 @@ export default function TrackOrderPage() {
                 </button>
               </form>
 
-              {/* Sample Credentials Guide */}
-              <div className="mt-8 pt-6 border-t border-white/10 text-center">
-                <div className="text-[10px] font-mono text-white/45 uppercase tracking-widest mb-2">
-                  [ SAMPLE VALID CLIENT CREDENTIALS ]
-                </div>
-                <div className="p-3 rounded-xl bg-white/[0.03] border border-white/10 text-xs font-mono text-cyan-300/95 space-y-1 select-all text-left">
-                  <div className="flex justify-between">
-                    <span className="text-white/50">Order Code:</span>
-                    <span className="text-white font-bold">#MRC-8924-X</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-white/50">Client Name:</span>
-                    <span className="text-white font-bold">Alexander Vance</span>
-                  </div>
-                </div>
-                <div className="text-[11px] text-white/40 font-sans mt-2">
-                  Copy & enter the exact credentials above to test the live volumetric client dashboard.
-                </div>
-              </div>
             </div>
           </motion.div>
         ) : (

@@ -66,83 +66,20 @@ export interface OrderItem {
   createdAt: string;
 }
 
-const initialMockOrders: OrderItem[] = [
-  {
-    id: 101,
-    orderId: "#MRC-8924-X",
-    customerName: "Alexander Vance",
-    email: "alexander@vance.io",
-    websiteType: "Luxury Brand & 3D Configurator",
-    status: "in_progress",
-    budget: 250000,
-    currency: "INR",
-    timeline: "2 Weeks",
-    features: ["Payments", "Interactive Booking", "R3F Shaders"],
-    notes: "We need an Apple-keynote style 3D watch showcase with real-time tourbillon rotation and sub-100ms checkout.",
-    adminNotes: "Assigned to Lead R3F Squad. Shader optimization phase complete. Currently testing mobile OLED framerates.",
-    createdAt: new Date(Date.now() - 3600000 * 48).toISOString(),
-  },
-  {
-    id: 102,
-    orderId: "#MRC-7712-A",
-    customerName: "Elena Rostova",
-    email: "elena@neurallabs.ai",
-    websiteType: "AI Volumetric Dashboard",
-    status: "pending",
-    budget: 450000,
-    currency: "INR",
-    timeline: "ASAP Priority Sprint",
-    features: ["AI Integration", "Real-Time WebSocket", "Cyberpunk HUD"],
-    notes: "Need a high-density neural telemetry dashboard connecting directly to our multi-billion parameter LLM cluster.",
-    adminNotes: "Pending kickoff verification call scheduled for Tuesday.",
-    createdAt: new Date(Date.now() - 3600000 * 12).toISOString(),
-  },
-  {
-    id: 103,
-    orderId: "#MRC-9401-B",
-    customerName: "Marcus Thorne",
-    email: "marcus@apex-dubai.ae",
-    websiteType: "Real Estate & 3D Walkthrough",
-    status: "completed",
-    budget: 500000,
-    currency: "INR",
-    timeline: "1 Month",
-    features: ["3D Walkthrough", "Virtual Tours", "Stripe Plus"],
-    notes: "Volumetric floor plans for luxury Dubai penthouse suite development.",
-    adminNotes: "Project successfully deployed to Vercel Edge. Client signed off with 100/100 Lighthouse score.",
-    createdAt: new Date(Date.now() - 3600000 * 180).toISOString(),
-  },
-  {
-    id: 104,
-    orderId: "#MRC-3310-C",
-    customerName: "Sophia K.",
-    email: "sophia@omakase.jp",
-    websiteType: "Restaurant & Sensory Menu",
-    status: "in_progress",
-    budget: 150000,
-    currency: "INR",
-    timeline: "2 Weeks",
-    features: ["Table Reservation", "Interactive Menu", "Resend API"],
-    notes: "Wabi-sabi minimalist dining portal with subtle water ripple shaders.",
-    adminNotes: "Ripple shader compiled. Connecting Resend email booking confirmation hook.",
-    createdAt: new Date(Date.now() - 3600000 * 72).toISOString(),
-  },
-  {
-    id: 105,
-    orderId: "#MRC-5509-D",
-    customerName: "David Sterling",
-    email: "sterling@horizon.vc",
-    websiteType: "Portfolio & VC Showcase",
-    status: "pending",
-    budget: 200000,
-    currency: "INR",
-    timeline: "1 Week",
-    features: ["Awwwards Grade", "Minimalist Editorial"],
-    notes: "Ultra-clean venture capital portfolio with smooth Lenis scroll and kinetic typography.",
-    adminNotes: "Awaiting initial brand assets and color palette approval from founder.",
-    createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
-  },
-];
+const DUMMY_CUSTOMER_NAMES = new Set([
+  "Alexander Vance",
+  "Elena Rostova",
+  "Marcus Thorne",
+  "Sophia K.",
+  "David Sterling",
+]);
+
+const cleanOrders = (list: any[]): OrderItem[] => {
+  if (!Array.isArray(list)) return [];
+  return list.filter((o) => o && !DUMMY_CUSTOMER_NAMES.has(o.customerName));
+};
+
+const initialMockOrders: OrderItem[] = [];
 
 // Master ID / Pass Credentials
 const ADMIN_CREDENTIALS = {
@@ -167,7 +104,14 @@ export default function AdminPage() {
   const [selectedOrder, setSelectedOrder] = useState<OrderItem | null>(null);
   const [mockOrdersList, setMockOrdersList] = useState<OrderItem[]>(() => {
     const saved = localStorage.getItem("mercury_mock_orders");
-    return saved ? JSON.parse(saved) : initialMockOrders;
+    const parsed = saved ? JSON.parse(saved) : initialMockOrders;
+    const cleaned = cleanOrders(parsed);
+    if (saved && cleaned.length !== parsed?.length) {
+      try {
+        localStorage.setItem("mercury_mock_orders", JSON.stringify(cleaned));
+      } catch (e) {}
+    }
+    return cleaned;
   });
 
   // Quick Order Import / Injection State (useful across multi-origin ports or manual testing)
@@ -305,9 +249,13 @@ export default function AdminPage() {
         try {
           const parsed = JSON.parse(saved);
           if (Array.isArray(parsed)) {
+            const cleaned = cleanOrders(parsed);
+            if (cleaned.length !== parsed.length) {
+              localStorage.setItem("mercury_mock_orders", JSON.stringify(cleaned));
+            }
             setMockOrdersList((prev) => {
-              if (JSON.stringify(prev) !== JSON.stringify(parsed)) {
-                return parsed;
+              if (JSON.stringify(prev) !== JSON.stringify(cleaned)) {
+                return cleaned;
               }
               return prev;
             });
@@ -562,6 +510,21 @@ export default function AdminPage() {
             className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white/80 text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 transition-all"
           >
             <span>+ Quick Inject</span>
+          </button>
+          <button
+            onClick={() => {
+              playExplode();
+              if (window.confirm("Are you sure you want to remove all orders and purge local queue to start 100% clean?")) {
+                localStorage.setItem("mercury_mock_orders", JSON.stringify([]));
+                setMockOrdersList([]);
+                toast({ title: "Command HQ Purged • All Orders Removed" });
+              }
+            }}
+            onMouseEnter={playHover}
+            className="px-3.5 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/30 border border-red-500/40 text-red-300 text-xs font-mono uppercase tracking-wider flex items-center gap-1.5 transition-all"
+            title="Purge all local orders and dummy data"
+          >
+            <span>🧹 Purge All</span>
           </button>
           {isIdPassAuthenticated && (
             <button
